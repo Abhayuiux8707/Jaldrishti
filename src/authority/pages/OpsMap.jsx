@@ -28,7 +28,7 @@ export default function OpsMap({ ctx }) {
   const hotspots = useMemo(() => findHotspots(shown.map((r) => ({ lat: r.latitude, lon: r.longitude, id: r.id })), { epsKm: 30, minPoints: 3 }), [shown]);
   const hotLayer = showHot ? hotspots.map((h) => <Circle key={h.id} center={[h.lat, h.lon]} radius={(h.radiusKm + 2) * 1000} pathOptions={{ color: '#7c3aed', weight: 2, dashArray: '6 6', fillColor: '#7c3aed', fillOpacity: 0.08 }}><Tooltip permanent direction="center" className="hotspot-tip"><span className="hotspot-label">{h.members.length} reports</span></Tooltip></Circle>) : null;
   return <div className="o-content">
-    <div className="row between wrap gap-3">
+    <div className="row-wrap gap-3">
       <Segmented label="Area" value={region} onChange={setRegion} options={[{ value: 'all', label: 'All areas' }, ...REGIONS.map((r) => ({ value: r.value, label: r.label }))]} />
       <button type="button" className="chip" aria-pressed={showHot} onClick={() => setShowHot((v) => !v)}><Sparkles aria-hidden="true" />Hotspots · {hotspots.length} (3+ reports within 30 km)</button>
       {wxOk && <Segmented label="Weather layer" value={wx} onChange={setWx} options={[{ value: 'off', label: 'No weather' }, ...OW_LAYERS.slice(0, 3).map((l) => ({ value: l.value, label: l.label }))]} />}

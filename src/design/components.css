@@ -98,8 +98,9 @@
 .input-sm { min-height: 36px; font-size: var(--fs-sm); }
 
 /* Segmented control */
-.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
-.seg button { min-height: 36px; padding: 0 var(--s-3); border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: var(--fw-semibold); display: inline-flex; align-items: center; gap: 6px; }
+.seg { display: inline-flex; flex-shrink: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; gap: 2px; border-radius: var(--r-md); background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: none; white-space: nowrap; min-height: 36px; padding: 0 var(--s-3); border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font-size: var(--fs-sm); font-weight: var(--fw-semibold); display: inline-flex; align-items: center; gap: 6px; }
 .seg button svg { width: 16px; height: 16px; }
 .seg button[aria-pressed='true'], .seg button[aria-selected='true'] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
 .seg-block { display: flex; } .seg-block button { flex: 1; justify-content: center; }

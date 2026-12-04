@@ -1,5 +1,5 @@
 /* ================= Community shell (mobile-first) ================= */
-.c-app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); }
+.c-app { min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column; background: var(--bg); }
 .c-top { position: sticky; top: 0; z-index: 800; height: var(--top-h); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--border-subtle); }
 .c-top-inner { height: 100%; max-width: 1180px; margin: 0 auto; padding: 0 var(--s-4); display: flex; align-items: center; gap: var(--s-3); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: var(--fw-bold); letter-spacing: -0.02em; border: 0; background: none; padding: 0; }
@@ -107,7 +107,7 @@
 .o-user { margin-top: auto; padding: var(--s-3); border-radius: var(--r-md); background: rgb(255 255 255 / 0.05); display: flex; align-items: center; gap: var(--s-3); }
 .o-avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(145deg, #2f9fc0, #0b5672); color: #fff; font-weight: 700; font-size: var(--fs-sm); flex: none; }
 .o-user .icon-btn { color: #9fb3bf; } .o-user .icon-btn:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
-.o-main { min-width: 0; display: flex; flex-direction: column; }
+.o-main { min-width: 0; overflow-x: clip; display: flex; flex-direction: column; }
 .o-top { position: sticky; top: 0; z-index: 700; height: 64px; display: flex; align-items: center; gap: var(--s-4); padding: 0 var(--s-6); background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 .o-content { padding: var(--s-6); display: flex; flex-direction: column; gap: var(--s-5); }
 .o-title { font-size: var(--fs-2xl); font-weight: var(--fw-bold); letter-spacing: -0.02em; }
@@ -133,16 +133,30 @@
 .login-form { display: grid; place-items: center; padding: var(--s-8); background: var(--surface); }
 .contour { position: absolute; inset: 0; opacity: 0.18; pointer-events: none; }
 
-@media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .o-grid-2, .case-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .o-grid-2, .case-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1023px) {
   .o-app { grid-template-columns: 1fr; }
   .o-side { position: fixed; inset: 0 auto 0 0; width: 272px; z-index: 950; transform: translateX(-100%); transition: transform 200ms var(--ease); }
   .o-side[data-open='true'] { transform: none; box-shadow: var(--shadow-lg); }
   .o-content { padding: var(--s-4); }
   .o-top { padding: 0 var(--s-4); }
-  .queue-layout { grid-template-columns: 1fr; height: auto; }
+  .queue-layout { grid-template-columns: minmax(0, 1fr); height: auto; }
   .queue-layout[data-detail='true'] .queue-list { display: none; }
   .queue-layout[data-detail='false'] .case { display: none; }
   .login { grid-template-columns: 1fr; } .login-art { display: none; }
 }
 @media (min-width: 1024px) { .o-menu-btn { display: none; } }
+/* Phones: a compact top bar that never pushes the title off screen. */
+.o-top h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.demo-short { display: none; }
+@media (max-width: 640px) {
+  .o-top { gap: var(--s-2); padding: 0 var(--s-2) 0 var(--s-3); }
+  .demo-long { display: none; } .demo-short { display: inline; }
+  .o-top h1 { font-size: var(--fs-lg); }
+  .live-pill .live-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .live-pill { padding: 0 8px; }
+  .o-content { padding: var(--s-3); }
+}
+
+/* Small phones: keep every header control inside the screen. */
+@media (max-width: 400px) { .c-top-inner { gap: var(--s-2); padding: 0 var(--s-3); } }

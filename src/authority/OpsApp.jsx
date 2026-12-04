@@ -99,8 +99,8 @@ export default function OpsApp() {
       <header className="o-top">
         <IconButton className="o-menu-btn" icon={Menu} label="Open navigation" onClick={() => setMenu(true)} />
         <h1 className="t-strong grow">{NAV.find((n) => n.id === page)?.label ?? 'Overview'}</h1>
-        {counts.demo_reports > 0 && <span className="badge tone-demo">Includes {counts.demo_reports} demo reports</span>}
-        <span className="live-pill" data-state={feed.status.state} title="The console checks for new reports every 8 seconds"><span className="live-dot" aria-hidden="true" />{feed.status.state === 'live' ? 'Live' : feed.status.state === 'offline' ? 'Reconnecting' : 'Connecting'}</span>
+        {counts.demo_reports > 0 && <span className="badge tone-demo" title={`Includes ${counts.demo_reports} demo reports`}><span className="demo-long">Includes {counts.demo_reports} demo reports</span><span className="demo-short">Demo</span></span>}
+        <span className="live-pill" data-state={feed.status.state} title="The console checks for new reports every 8 seconds"><span className="live-dot" aria-hidden="true" /><span className="live-label">{feed.status.state === 'live' ? 'Live' : feed.status.state === 'offline' ? 'Reconnecting' : 'Connecting'}</span></span>
         <AlertBell feed={feed} />
         <IconButton icon={prefs.resolvedTheme === 'dark' ? Sun : Moon} label="Toggle dark mode" onClick={() => prefs.set({ theme: prefs.resolvedTheme === 'dark' ? 'light' : 'dark' })} />
       </header>
