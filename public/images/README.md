@@ -61,3 +61,12 @@ openly licensed with credit). Avoid identifiable faces of people in distress.
 - `prepare/heavy-rain-during-1.jpg` — Heavy rain, during: Stay indoors
 - `prepare/heavy-rain-after-0.jpg` — Heavy rain, after: Check walls and slopes
 - `prepare/heavy-rain-after-1.jpg` — Heavy rain, after: Report waterlogging
+
+## Onboarding — `onboarding/` (first-run story on the phone, portrait-friendly, about 1000 × 800 px)
+
+- `onboarding/1-why.jpg` — "When water rises, minutes matter" (a swollen river or flooded village lane; calm, not graphic)
+- `onboarding/4-ready.jpg` — "Be ready before the rain" (a family preparing, a go-bag, or a village in the monsoon)
+
+## Command sign-in — root of `images/`
+
+- `ops-login.jpg` — left side of the authority sign-in page (landscape, about 1600 × 1200 px; a control room, rescue team, or aerial view of a flood). A dark overlay is added automatically so the text stays readable.

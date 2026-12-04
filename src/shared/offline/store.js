@@ -62,8 +62,17 @@ export async function refreshMine() {
     return { ...m, ...pick(detail.data), history: history.data, checked_at: new Date().toISOString() };
   }));
   const next = mine.map((m, i) => (results[i].status === 'fulfilled' ? results[i].value : m));
+  // What changed since the phone last checked: the department's decisions coming back to the citizen.
+  const changes = [];
+  next.forEach((n, i) => {
+    const m = mine[i];
+    if (m.verification_state && n.verification_state !== m.verification_state) changes.push({ id: n.id, report_number: n.report_number, category: n.category, field: 'verification', from: m.verification_state, to: n.verification_state });
+    if (m.operational_state && n.operational_state !== m.operational_state) changes.push({ id: n.id, report_number: n.report_number, category: n.category, field: 'operational', from: m.operational_state, to: n.operational_state });
+  });
+  if (changes.length) next.forEach((n) => { if (changes.some((c) => c.id === n.id)) n.unseen_update = true; });
   write(MINE, next); emit();
-  return { failed: results.filter((r) => r.status === 'rejected').length, total: mine.length };
+  if (changes.length) window.dispatchEvent(new CustomEvent('jaldrishti:report-update', { detail: changes }));
+  return { failed: results.filter((r) => r.status === 'rejected').length, total: mine.length, changes };
 }
 const pick = (r) => ({ verification_state: r.verification_state, operational_state: r.operational_state, location_name: r.location_name, report_number: r.report_number });
 
@@ -72,6 +81,8 @@ export function useReportsStore() {
   useEffect(() => { const fn = () => force((n) => n + 1); listeners.add(fn); return () => listeners.delete(fn); }, []);
   return { outbox: read(OUTBOX), mine: read(MINE) };
 }
+
+export function markSeen(id) { write(MINE, read(MINE).map((m) => (m.id === id ? { ...m, unseen_update: false } : m))); emit(); }
 
 export function clearLocalReports() { write(OUTBOX, []); write(MINE, []); emit(); }
 

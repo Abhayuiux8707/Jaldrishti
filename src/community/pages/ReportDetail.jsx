@@ -3,7 +3,7 @@ import { CheckCircle2, FileQuestion, MapPin, RefreshCw } from 'lucide-react';
 import { Badge, Button, Callout, Card, EmptyState, Skeleton } from '../../design/ui.jsx';
 import { getReport, getReportHistory } from '../../shared/api/client.js';
 import { OPERATIONAL, VERIFICATION, categoryOf, formatDateTime, timeAgo } from '../../shared/domain.js';
-import { useReportsStore } from '../../shared/offline/store.js';
+import { markSeen, useReportsStore } from '../../shared/offline/store.js';
 import { PageHead, StateBadges } from '../components/parts.jsx';
 
 export default function ReportDetail({ id }) {
@@ -18,6 +18,14 @@ export default function ReportDetail({ id }) {
       .catch((e) => live && setState((s) => ({ ...s, status: e.status === 404 ? 'missing' : 'error', message: e.message })));
     return () => { live = false; };
   }, [id, tick]);
+  const isMineId = mine.some((m) => m.id === id);
+  useEffect(() => {
+    if (!isMineId) return undefined;
+    markSeen(id);
+    const on = (e) => { if (e.detail.some((c) => c.id === id)) { setTick((t) => t + 1); markSeen(id); } };
+    window.addEventListener('jaldrishti:report-update', on);
+    return () => window.removeEventListener('jaldrishti:report-update', on);
+  }, [id, isMineId]);
 
   if (state.status === 'loading') return <div className="stack gap-4"><Skeleton height={36} width="50%" /><Skeleton height={140} /><Skeleton height={220} /></div>;
   if (state.status === 'missing') return <Card><EmptyState icon={FileQuestion} title="Report not found">It may have been removed. Check the reference number and try again.</EmptyState></Card>;

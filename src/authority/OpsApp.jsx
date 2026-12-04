@@ -5,6 +5,7 @@ import { Button, Callout, Field, IconButton } from '../design/ui.jsx';
 import { ApiError, getSession, opsOverview, signIn, signOut } from '../shared/api/client.js';
 import { navigate, openCommunity, useRoute } from '../shared/router.js';
 import { usePrefs } from '../shared/prefs.jsx';
+import { AlertBell, AlertStack, useLiveFeed } from './LiveAlerts.jsx';
 
 const Overview = lazy(() => import('./pages/Overview.jsx'));
 const Queue = lazy(() => import('./pages/Queue.jsx'));
@@ -28,6 +29,7 @@ function Login({ onDone }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState(true); // drop public/images/ops-login.jpg to show a photo here
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
     try { onDone(await signIn(email, password)); }
@@ -35,11 +37,13 @@ function Login({ onDone }) {
     finally { setBusy(false); }
   }
   return <div className="login">
-    <div className="login-art">
+    <div className={`login-art${photo ? ' has-photo' : ''}`}>
+      {photo && <img className="login-photo" src="/images/ops-login.jpg" alt="" onError={() => setPhoto(false)} />}
       <div className="brand row gap-3"><LogoMark size={38} variant="ops" /><span><span className="t-strong" style={{ fontSize: '1.15rem' }}>JALDRISHTI</span><span className="brand-sub">Authority console</span></span></div>
       <div className="stack gap-4" style={{ maxWidth: 460 }}>
         <h1 style={{ fontSize: '2.4rem', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.02em' }}>Review community reports. Coordinate the response.</h1>
         <p style={{ color: 'rgb(255 255 255 / .78)' }}>Every decision is made by a person, recorded with a reason, and visible in the audit log. Evidence is shown with its source and age — never a black-box score.</p>
+        <div className="login-stats"><span><strong>Seconds</strong>citizen report to your queue</span><span><strong>Every step</strong>sent back to the citizen</span><span><strong>100%</strong>decisions by people</span></div>
       </div>
       <span className="t-xs" style={{ color: 'rgb(255 255 255 / .6)' }}>Authorised personnel only. Actions are logged.</span>
     </div>
@@ -68,6 +72,7 @@ export default function OpsApp() {
   const refreshCounts = useCallback(() => { opsOverview().then((r) => setCounts(r.data)).catch(() => {}); }, []);
   useEffect(() => { if (user) refreshCounts(); }, [user, page, refreshCounts]);
   useEffect(() => { setMenu(false); }, [page]);
+  const feed = useLiveFeed({ enabled: Boolean(user), onNew: refreshCounts });
 
   if (!user) return <Login onDone={setUser} />;
   const ctx = { user, refreshCounts, theme: prefs.resolvedTheme, canCoordinate: ['coordinator', 'admin'].includes(user.role) };
@@ -93,9 +98,12 @@ export default function OpsApp() {
         <IconButton className="o-menu-btn" icon={Menu} label="Open navigation" onClick={() => setMenu(true)} />
         <h1 className="t-strong grow">{NAV.find((n) => n.id === page)?.label ?? 'Overview'}</h1>
         {counts.demo_reports > 0 && <span className="badge tone-demo">Includes {counts.demo_reports} demo reports</span>}
+        <span className="live-pill" data-state={feed.status.state} title="The console checks for new reports every 8 seconds"><span className="live-dot" aria-hidden="true" />{feed.status.state === 'live' ? 'Live' : feed.status.state === 'offline' ? 'Reconnecting' : 'Connecting'}</span>
+        <AlertBell feed={feed} />
         <IconButton icon={prefs.resolvedTheme === 'dark' ? Sun : Moon} label="Toggle dark mode" onClick={() => prefs.set({ theme: prefs.resolvedTheme === 'dark' ? 'light' : 'dark' })} />
       </header>
       <Suspense fallback={<div className="o-content t-muted">Loading…</div>}><Page ctx={ctx} route={route} /></Suspense>
+      <AlertStack feed={feed} />
     </div>
   </div>;
 }

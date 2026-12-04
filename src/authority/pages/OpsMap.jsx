@@ -9,13 +9,15 @@ import { Sparkles } from 'lucide-react';
 import { findHotspots } from '../../shared/ai/hotspots.js';
 import { reportMarkers } from './Overview.jsx';
 import { StateBadge } from './Queue.jsx';
+import { useNewReportTick } from '../LiveAlerts.jsx';
 
 export default function OpsMap({ ctx }) {
+  const tick = useNewReportTick();
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState('all');
   const [region, setRegion] = useState('all');
   const [selected, setSelected] = useState(null);
-  useEffect(() => { opsReports().then((r) => setRows(r.data)).catch(() => {}); }, []);
+  useEffect(() => { opsReports().then((r) => setRows(r.data)).catch(() => {}); }, [tick]);
   const shown = useMemo(() => rows.filter((r) => r.latitude != null && (filter === 'all' || (filter === 'review' ? ['unverified', 'under_review', 'needs_more_information'].includes(r.verification_state) : r.verification_state === 'verified'))), [rows, filter]);
   const reg = REGIONS.find((r) => r.value === region);
   const sel = rows.find((r) => r.id === selected);

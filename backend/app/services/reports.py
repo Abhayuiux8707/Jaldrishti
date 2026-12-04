@@ -11,7 +11,7 @@ from app.schemas import ReportCreate
 CATEGORY_LABELS = {
     "flooding": "Flooding", "flash-flood": "Flash flood", "rising-water": "Rising water",
     "landslide": "Related slope or debris hazard", "blocked-road": "Flood-related road obstruction",
-    "infrastructure": "Flood-related infrastructure damage", "heavy-rainfall-impact": "Heavy rainfall impact", "other": "Other",
+    "infrastructure": "Flood-related infrastructure damage", "heavy-rainfall-impact": "Heavy rainfall impact", "people-at-risk": "People at risk", "other": "Other",
 }
 TRANSITIONS = {
     "verification": {

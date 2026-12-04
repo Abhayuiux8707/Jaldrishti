@@ -7,6 +7,7 @@ import { ApiError, opsAssign, opsNote, opsReport, opsReports, opsSetOperational,
 import { navigate } from '../../shared/router.js';
 import MapView from '../../shared/map/MapView.jsx';
 import { reportMarkers } from './Overview.jsx';
+import { freshIds, isUrgent } from '../LiveAlerts.jsx';
 
 const SIGNAL_ICON = { location: MapPin, nearby_reports: Users, rain_forecast: CloudRain, river_gauge: Gauge, official_alerts: Siren, terrain: Mountain };
 const SIGNAL_STATE = { available: { label: 'Available', tone: 'success' }, none_found: { label: 'None found', tone: 'neutral' }, stale: { label: 'Stale', tone: 'warning' }, missing: { label: 'Missing', tone: 'advisory' }, not_connected: { label: 'Not connected', tone: 'neutral' } };
@@ -27,6 +28,7 @@ export default function Queue({ ctx, route }) {
     opsReports({ ...params, ...(q ? { q } : {}) }).then((r) => setRows(r.data)).catch(() => setRows([]));
   }, [scope, q]);
   useEffect(() => { const t = setTimeout(load, q ? 250 : 0); return () => clearTimeout(t); }, [load, q]);
+  useEffect(() => { window.addEventListener('jaldrishti:ops-new', load); return () => window.removeEventListener('jaldrishti:ops-new', load); }, [load]);
 
   return <div className="queue-layout" data-detail={Boolean(selectedId)}>
     <div className="queue-list">
@@ -43,7 +45,7 @@ export default function Queue({ ctx, route }) {
               <span className="stack gap-1 grow" style={{ minWidth: 0 }}>
                 <span className="row between gap-2"><span className="t-strong truncate">{C.label}</span><span className="t-xs t-muted" style={{ flex: 'none' }}>{timeAgo(r.created_at)}</span></span>
                 <span className="t-sm t-secondary truncate">{r.location_name ?? 'No location name'}</span>
-                <span className="row-wrap gap-1">{r.source_type === 'demo' && <Badge tone="demo">Demo</Badge>}<StateBadge map={VERIFICATION} value={r.verification_state} />{sev && sev.value !== 'unknown' && <Badge tone={sev.tone}>{sev.label}</Badge>}</span>
+                <span className="row-wrap gap-1">{freshIds.has(r.id) && <Badge tone={isUrgent(r) ? 'critical' : 'info'}>{isUrgent(r) ? 'New · urgent' : 'New'}</Badge>}{r.source_type === 'demo' && <Badge tone="demo">Demo</Badge>}<StateBadge map={VERIFICATION} value={r.verification_state} />{sev && sev.value !== 'unknown' && <Badge tone={sev.tone}>{sev.label}</Badge>}</span>
               </span>
             </button>; })}
       </div>

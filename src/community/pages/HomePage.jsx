@@ -4,8 +4,9 @@ import { Button, Card, EmptyState, Skeleton } from '../../design/ui.jsx';
 import { listReports, getActiveAlerts } from '../../shared/api/client.js';
 import { navigate } from '../../shared/router.js';
 import { useReportsStore } from '../../shared/offline/store.js';
-import { VERIFICATION, timeAgo } from '../../shared/domain.js';
+import { OPERATIONAL, VERIFICATION, timeAgo } from '../../shared/domain.js';
 import { ConnectivityPill } from '../CommunityApp.jsx';
+import { ActiveReportCard } from '../components/StatusUpdates.jsx';
 import { RainOutlook, ReportCard, useRain, rainSummary } from '../components/parts.jsx';
 
 export default function HomePage({ region, connectivity, outboxCount }) {
@@ -26,6 +27,7 @@ export default function HomePage({ region, connectivity, outboxCount }) {
   const rainText = rain.status === 'ready' ? rainSummary(rain.points).band.label : rain.status === 'loading' ? 'Loading forecast…' : 'Forecast unavailable';
 
   return <div className="stack gap-6">
+    <ActiveReportCard />
     <section className="hero" aria-labelledby="hero-title">
       <div className="stack gap-5" style={{ position: 'relative', zIndex: 1 }}>
         <div className="row between" style={{ alignItems: 'flex-start' }}>
@@ -81,7 +83,7 @@ export default function HomePage({ region, connectivity, outboxCount }) {
               {outboxCount > 0 && <button type="button" className="list-item" onClick={() => navigate('mine')}><span className="avatar-icon sm tone-advisory"><Clock3 aria-hidden="true" /></span><span className="grow t-sm"><strong>{outboxCount} waiting to send</strong><br /><span className="t-muted">Will send automatically when connected</span></span></button>}
               {mine.slice(0, 3).map((m) => { const v = VERIFICATION[m.verification_state] ?? VERIFICATION.unverified; return <button type="button" key={m.id} className="list-item" onClick={() => navigate(`reports/${m.id}`)}>
                 <span className={`avatar-icon sm tone-${v.tone}`}><v.icon aria-hidden="true" /></span>
-                <span className="grow stack gap-1"><span className="t-sm t-strong t-mono">{m.report_number}</span><span className="t-xs t-muted">{v.label} · {timeAgo(m.created_at)}</span></span>
+                <span className="grow stack gap-1"><span className="row gap-2"><span className="t-sm t-strong t-mono">{m.report_number}</span>{m.unseen_update && <span className="new-update">Updated</span>}</span><span className="t-xs t-muted">{v.label}{m.operational_state && m.operational_state !== 'new' ? ` · ${OPERATIONAL[m.operational_state]?.label}` : ''} · {timeAgo(m.created_at)}</span></span>
               </button>; })}
             </div> : <p className="t-sm t-muted">Reports you send from this device appear here, with their review status.</p>}
           </div>

@@ -17,6 +17,7 @@ import HelpPage from './pages/HelpPage.jsx';
 import AssistantPage from './pages/AssistantPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import Onboarding from './pages/Onboarding.jsx';
+import { StatusUpdateBanner, useStatusSync } from './components/StatusUpdates.jsx';
 
 const MapPage = lazy(() => import('./pages/MapPage.jsx'));
 
@@ -44,7 +45,8 @@ export default function CommunityApp() {
   const route = useRoute();
   const prefs = usePrefs();
   const connectivity = useConnectivity();
-  const { outbox } = useReportsStore();
+  const { outbox, mine } = useReportsStore();
+  const unseen = mine.filter((m) => m.unseen_update).length;
   const mainRef = useRef(null);
   const region = regionOf(prefs.region);
   const [section, id] = route;
@@ -53,6 +55,7 @@ export default function CommunityApp() {
   useEffect(() => { const o = () => setSos(true); window.addEventListener('jaldrishti:sos', o); return () => window.removeEventListener('jaldrishti:sos', o); }, []);
   useEffect(() => { if (current === 'sos') { setSos(true); navigate(''); } }, [current]);
 
+  useStatusSync(connectivity);
   useEffect(() => { window.scrollTo(0, 0); mainRef.current?.focus({ preventScroll: true }); }, [current, id]);
 
   if (!prefs.onboarded) return <Onboarding />;
@@ -80,7 +83,7 @@ export default function CommunityApp() {
           <span><span className="brand-name">JALDRISHTI</span><span className="brand-sub">Community</span></span>
         </button>
         <nav className="c-desktop-nav" aria-label="Main">
-          {DESKTOP.map((t) => <button type="button" key={t.path} aria-current={isActive(t.path) ? 'page' : undefined} onClick={() => navigate(t.path)}><t.icon aria-hidden="true" />{t.label}</button>)}
+          {DESKTOP.map((t) => <button type="button" key={t.path} aria-current={isActive(t.path) ? 'page' : undefined} onClick={() => navigate(t.path)}><t.icon aria-hidden="true" />{t.label}{t.path === 'mine' && unseen > 0 && <span className="nav-dot" aria-label={`${unseen} updates`} />}</button>)}
         </nav>
         <div className="grow" />
         <button type="button" className="area-pill" onClick={() => navigate('settings')} aria-label={`Area: ${region.label}, ${region.region}. Change in settings`}><MapPin aria-hidden="true" />{region.label}</button>
@@ -99,6 +102,7 @@ export default function CommunityApp() {
         <t.icon aria-hidden="true" /><span>{t.label}</span>
       </button>)}
     </nav>
+    <StatusUpdateBanner />
     <SosSheet open={sos} onClose={() => setSos(false)} region={region} />
   </div>;
 }

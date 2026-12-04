@@ -88,3 +88,10 @@ def test_similarity_scores_close_matching_reports():
     out = similar(base, [twin, other], lambda c: 0.5 if c.id == 2 else None, lambda r: r.created_at)
     assert [o["report_number"] for o in out] == ["B"]
     assert "same hazard type" in out[0]["reasons"]
+
+
+def test_every_public_category_can_be_submitted(client):
+    from app.schemas import CATEGORIES
+    for i, category in enumerate(CATEGORIES):
+        r = client.post("/api/v1/reports", json={"category": category, "description": "Test", "country_code": "IN", "district": "Chamoli", "location_precision": "area_label", "location_source": "unknown"}, headers={"Idempotency-Key": f"cat-test-{i}-{category}"})
+        assert r.status_code in (200, 201), (category, r.text)

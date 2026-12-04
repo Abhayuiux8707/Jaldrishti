@@ -6,6 +6,7 @@ import { CATEGORIES, OPERATIONAL, VERIFICATION, categoryOf, timeAgo } from '../.
 import { opsAudit, opsOverview, opsReports } from '../../shared/api/client.js';
 import { navigate } from '../../shared/router.js';
 import MapView from '../../shared/map/MapView.jsx';
+import { useNewReportTick } from '../LiveAlerts.jsx';
 
 export const FRESH = { fresh: { label: 'Fresh', tone: 'success' }, delayed: { label: 'Delayed', tone: 'advisory' }, stale: { label: 'Stale', tone: 'warning' }, unknown: { label: 'Unknown', tone: 'neutral' } };
 export const ACTIONS = { 'auth.signed_in': 'Signed in', 'report.verification_recorded': 'Review decision', 'report.operational_status_changed': 'Status change', 'report.edited': 'Report edited', 'incident.assigned': 'Team assigned', 'incident.note_added': 'Note added' };
@@ -15,6 +16,7 @@ export function reportMarkers(rows, selectedId) {
 }
 
 export default function Overview({ ctx }) {
+  const tick = useNewReportTick();
   const [data, setData] = useState(null);
   const [reports, setReports] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -23,7 +25,7 @@ export default function Overview({ ctx }) {
     opsOverview().then((r) => setData(r.data)).catch(() => setError('Could not load the overview from the server.'));
     opsReports().then((r) => setReports(r.data)).catch(() => {});
     opsAudit(8).then((r) => setAudit(r.data)).catch(() => {});
-  }, []);
+  }, [tick]);
   if (error) return <div className="o-content"><Callout tone="critical">{error}</Callout></div>;
   if (!data) return <div className="o-content"><div className="kpi-grid">{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={110} />)}</div><Skeleton height={260} /></div>;
 

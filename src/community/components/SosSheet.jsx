@@ -102,7 +102,7 @@ export default function SosSheet({ open, onClose, region }) {
         {quick.phase === 'locating' && <><Loader2 className="spin" aria-hidden="true" /><div><strong>Finding your location…</strong><span>Allow location if your phone asks.</span></div></>}
         {quick.phase === 'sending' && <><Loader2 className="spin" aria-hidden="true" /><div><strong>Sending “{quick.q.title}”…</strong><span>{quick.pos ? `GPS fixed (±${quick.pos.accuracy} m)` : 'No GPS — sending your area instead'}</span></div></>}
         {quick.phase === 'received' && <><CheckCircle2 aria-hidden="true" /><div><strong>Received · {quick.report.report_number}</strong><span>Authorities can see it now. Keep calling if anyone is in danger.</span><button type="button" className="sos-link" onClick={() => { onClose(); navigate(`reports/${quick.report.id}`); }}>Track it</button></div></>}
-        {quick.phase === 'queued' && <><Clock3 aria-hidden="true" /><div><strong>Saved — no connection</strong><span>It will send by itself when signal returns. Try calling now.</span></div></>}
+        {quick.phase === 'queued' && <><Clock3 aria-hidden="true" /><div><strong>Saved on this phone — not sent yet</strong><span>It will keep trying by itself. Please call now.</span></div></>}
       </div>}
 
       <div className="sos-actions">

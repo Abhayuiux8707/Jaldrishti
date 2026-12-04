@@ -6,12 +6,14 @@ import { opsReports } from '../../shared/api/client.js';
 import { navigate } from '../../shared/router.js';
 import { StateBadge } from './Queue.jsx';
 import { VERIFICATION } from '../../shared/domain.js';
+import { useNewReportTick } from '../LiveAlerts.jsx';
 
 const COLUMNS = ['new', 'acknowledged', 'monitoring', 'response_initiated', 'resolved'];
 
 export default function Incidents() {
+  const tick = useNewReportTick();
   const [rows, setRows] = useState(null);
-  useEffect(() => { opsReports().then((r) => setRows(r.data.filter((x) => !['rejected', 'duplicate'].includes(x.verification_state)))).catch(() => setRows([])); }, []);
+  useEffect(() => { opsReports().then((r) => setRows(r.data.filter((x) => !['rejected', 'duplicate'].includes(x.verification_state)))).catch(() => setRows([])); }, [tick]);
   return <div className="o-content">
     <div className="stack gap-1"><h2 className="o-title">Incident board</h2><span className="t-sm t-muted">Reports grouped by response status. Open a card to move it — every move needs a reason and is audited.</span></div>
     <Callout tone="neutral">Team assignments are recorded in JALDRISHTI only. No external dispatch or messaging system is connected.</Callout>
