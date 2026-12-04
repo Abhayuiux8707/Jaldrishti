@@ -8,6 +8,7 @@ import { navigate } from '../../shared/router.js';
 import MapView from '../../shared/map/MapView.jsx';
 import { reportMarkers } from './Overview.jsx';
 import { freshIds, isUrgent } from '../LiveAlerts.jsx';
+import { SourceCompare } from '../../shared/weather/live.jsx';
 
 const SIGNAL_ICON = { location: MapPin, nearby_reports: Users, rain_forecast: CloudRain, river_gauge: Gauge, official_alerts: Siren, terrain: Mountain };
 const SIGNAL_STATE = { available: { label: 'Available', tone: 'success' }, none_found: { label: 'None found', tone: 'neutral' }, stale: { label: 'Stale', tone: 'warning' }, missing: { label: 'Missing', tone: 'advisory' }, not_connected: { label: 'Not connected', tone: 'neutral' } };
@@ -107,6 +108,7 @@ function CaseFile({ id, ctx, onChanged }) {
               <Badge tone={st.tone}>{st.label}</Badge></div>; })}
             {rain?.series?.length > 0 && <div className="stack gap-2" style={{ marginTop: 'var(--s-3)' }}><span className="t-eyebrow">Hourly forecast rain (mm)</span>
               <BarChart height={130} data={rain.series.map((p) => ({ value: p.value, label: formatTime(p.time), tip: formatDateTime(p.time) }))} labelEvery={6} unit=" mm" caption="Forecast hourly rainfall" /><span className="t-xs t-muted">Source: {rain.source}</span></div>}
+            {r.latitude != null && <div style={{ marginTop: 'var(--s-4)' }}><SourceCompare center={[Math.round(r.latitude * 100) / 100, Math.round(r.longitude * 100) / 100]} openMeteoMm={rain?.series?.length ? Math.round(rain.series.slice(0, 24).reduce((t, p) => t + (p.value ?? 0), 0) * 10) / 10 : null} /></div>}
           </div></Card>
         {d.context.nearby_reports.length > 0 && <Card><CardHeader title="Nearby reports" />
           <div>{d.context.nearby_reports.map((n) => <button key={n.id} type="button" className="list-item" onClick={() => navigate(`ops/queue/${n.id}`)} style={{ padding: 'var(--s-3) var(--s-5)' }}>

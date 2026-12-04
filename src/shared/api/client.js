@@ -83,3 +83,9 @@ export async function getHelpPoints(bounds) {
     throw error;
   }
 }
+
+/* OpenWeather (second source). The key lives only on our server; these go through our API. */
+export const getWeatherStatus = () => request('/weather/status', { timeoutMs: 6000 });
+export const getCurrentWeather = (lat, lon) => request(`/weather/current?${qs({ lat, lon })}`);
+export const getOwForecast = (lat, lon, hours = 24) => request(`/weather/forecast?${qs({ lat, lon, hours })}`);
+export const weatherTileUrl = (layer) => `${API_BASE}/weather/tiles/${layer}/{z}/{x}/{y}.png`;

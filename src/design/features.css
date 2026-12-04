@@ -349,3 +349,26 @@ button.now-tile:hover { background: rgb(255 255 255 / 0.2); }
 .active-steps [data-now] i { background: linear-gradient(90deg, var(--accent) 0 40%, var(--border) 40%); background-size: 250% 100%; animation: step-now 1.6s ease-in-out infinite alternate; }
 @keyframes step-now { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .active-steps [data-now] i, .active-report .live-dot { animation: none; } }
+
+/* ───────── Live weather (OpenWeather) ───────── */
+.wx-tiles { filter: blur(10px) saturate(1.35) contrast(1.1); }
+.wx-layer-bar { display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 120px); }
+.wx-layer-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .5); background: rgb(13 27 36 / .62); color: #fff; font-size: var(--fs-xs); font-weight: 650; backdrop-filter: blur(8px); cursor: pointer; }
+.wx-layer-btn svg { width: 15px; height: 15px; }
+.wx-layer-btn[aria-pressed="true"] { background: #fff; color: #0d1b24; border-color: #fff; }
+.wx-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 12px; background: rgb(13 27 36 / .7); color: #fff; backdrop-filter: blur(8px); }
+.wx-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -2px; border: 1px solid rgb(255 255 255 / .3); }
+.wx-legend .t-muted { color: rgb(255 255 255 / .65); }
+.wx-now { display: flex; gap: 14px; align-items: center; }
+.wx-now-icon { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--info-bg); color: var(--info-text); }
+.wx-now-icon svg { width: 30px; height: 30px; }
+.wx-temp { font-size: 1.9rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1; }
+.wx-cmp { display: grid; grid-template-columns: 96px 1fr auto; grid-template-areas: "name bar val" ". note note"; align-items: center; column-gap: 10px; row-gap: 2px; }
+.wx-cmp > :nth-child(1) { grid-area: name; } .wx-cmp .wx-bar { grid-area: bar; } .wx-cmp > :nth-child(3) { grid-area: val; min-width: 52px; text-align: right; } .wx-note { grid-area: note; }
+.wx-bar { height: 10px; border-radius: 6px; background: var(--surface-sunken, var(--border)); overflow: hidden; }
+.wx-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #5fb8dd, #1b7db0); }
+.hero-status svg { flex: none; }
+.hero-wx { background: rgb(255 255 255 / .16); }
+.wx-row { display: flex; align-items: center; gap: 12px; }
+.wx-row-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--info-bg); color: var(--info-text); }
+.wx-row-icon svg { width: 20px; height: 20px; }

@@ -104,6 +104,16 @@ Run these from the `backend` folder.
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
+## Second weather source: OpenWeather (optional)
+
+Open-Meteo stays the main forecast (hourly, no key). If `OPENWEATHER_API_KEY` is set in `backend/.env`, the apps also show:
+
+- **Live weather layers** (rain, clouds, wind, temperature) on the community map ("Live weather") and the console's live map
+- **Current conditions** on the community home screen and for each district on the console overview
+- **Two forecasts side by side** (Open-Meteo vs OpenWeather, next 24 h) on the map and on each case file, so disagreement is visible
+
+The key stays on the server: phones and browsers only talk to our API. Calls are cached and capped below the free plan's 60 per minute (40 for map tiles, 15 for data). Without a key, these features are hidden. A new key can take up to 2 hours to start working.
+
 ## Assistive intelligence (and its limits)
 
 Everything below runs on transparent rules or classic algorithms. Each result shows why it was suggested, and a person always decides.

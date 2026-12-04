@@ -95,3 +95,12 @@ def test_every_public_category_can_be_submitted(client):
     for i, category in enumerate(CATEGORIES):
         r = client.post("/api/v1/reports", json={"category": category, "description": "Test", "country_code": "IN", "district": "Chamoli", "location_precision": "area_label", "location_source": "unknown"}, headers={"Idempotency-Key": f"cat-test-{i}-{category}"})
         assert r.status_code in (200, 201), (category, r.text)
+
+
+def test_weather_endpoints_report_missing_key_honestly(client, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "openweather_api_key", "")
+    assert client.get("/api/v1/weather/status").json()["configured"] is False
+    r = client.get("/api/v1/weather/current", params={"lat": 30.4, "lon": 79.3})
+    assert r.status_code == 503
+    assert client.get("/api/v1/weather/tiles/not_a_layer/1/0/0.png").status_code == 404

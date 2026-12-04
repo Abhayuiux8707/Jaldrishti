@@ -46,11 +46,13 @@ async def request_controls(request: Request, call_next):
     if size and size.isdigit() and int(size) > settings.max_request_bytes:
         return JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request body exceeds the configured size limit.", "request_id": request_id}}, headers={"X-Request-ID": request_id})
     client = request.client.host if request.client else "unknown"
+    if request.url.path.startswith("/api/v1/weather/tiles/"):
+        client = f"tiles:{client}"  # map tiles come in bursts; they have their own bucket and upstream cap
     now = time.monotonic()
     window = rate_windows[client]
     while window and now - window[0] > 60:
         window.popleft()
-    if len(window) >= settings.rate_limit_per_minute:
+    if len(window) >= settings.rate_limit_per_minute * (5 if client.startswith("tiles:") else 1):
         return JSONResponse(status_code=429, content={"error": {"code": "rate_limited", "message": "Too many requests. Try again shortly.", "request_id": request_id}}, headers={"X-Request-ID": request_id, "Retry-After": "60"})
     window.append(now)
     try:

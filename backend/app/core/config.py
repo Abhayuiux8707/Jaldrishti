@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ingest_locations: str = "[]"
     max_request_bytes: int = 1_048_576
     rate_limit_per_minute: int = 120
+    openweather_api_key: str = ""
 
     @field_validator("database_url")
     @classmethod

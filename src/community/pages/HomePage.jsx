@@ -7,6 +7,7 @@ import { useReportsStore } from '../../shared/offline/store.js';
 import { OPERATIONAL, VERIFICATION, timeAgo } from '../../shared/domain.js';
 import { ConnectivityPill } from '../CommunityApp.jsx';
 import { ActiveReportCard } from '../components/StatusUpdates.jsx';
+import { WeatherNowChip } from '../../shared/weather/live.jsx';
 import { RainOutlook, ReportCard, useRain, rainSummary } from '../components/parts.jsx';
 
 export default function HomePage({ region, connectivity, outboxCount }) {
@@ -36,6 +37,7 @@ export default function HomePage({ region, connectivity, outboxCount }) {
         </div>
         <div className="stack gap-3">
           <h1 id="hero-title" className="t-display" style={{ color: '#fff' }}>{region.label}</h1>
+          <WeatherNowChip center={region.center} className="hero-status hero-wx" />
           <span className="hero-status">{hasAlerts ? <ShieldAlert aria-hidden="true" /> : <BellOff aria-hidden="true" />}{hasAlerts ? `${alerts.items.length} active official alert${alerts.items.length > 1 ? 's' : ''}` : 'No official alert feed connected'}</span>
           <p style={{ maxWidth: '58ch', color: 'rgb(255 255 255 / 0.86)' }}>
             {hasAlerts ? 'Read the alert details and follow instructions from local authorities.' : 'JALDRISHTI is not receiving official warnings yet, so “no alert” here does not mean your area is safe. Follow local authorities, radio and official channels.'}

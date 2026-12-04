@@ -54,12 +54,13 @@ function SizeWatcher() {
   return null;
 }
 
-export default function MapView({ center = [29, 84], zoom = 6, bounds, fitPoints, markers = [], circles = [], pin, onMarkerClick, onMapClick, height = 360, theme = 'light', label = 'Map', flyTo, children, inner, basemap = 'streets', scrollWheelZoom = true }) {
+export default function MapView({ center = [29, 84], zoom = 6, bounds, fitPoints, markers = [], circles = [], pin, onMarkerClick, onMapClick, height = 360, theme = 'light', label = 'Map', flyTo, children, inner, overlay, basemap = 'streets', scrollWheelZoom = true }) {
   const base = BASEMAPS[basemap] ?? BASEMAPS.streets;
   const keyed = useMemo(() => markers.filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lon)), [markers]);
   return <div className="map-frame" data-map-theme={basemap === 'streets' ? theme : 'light'} style={{ height }} role="region" aria-label={label}>
     <MapContainer center={center} zoom={zoom} scrollWheelZoom={scrollWheelZoom} zoomControl attributionControl style={{ height: '100%' }} keyboard>
       <TileLayer key={base.url} url={base.url} attribution={base.attribution} maxZoom={base.maxZoom} {...(base.subdomains ? { subdomains: base.subdomains } : {})} />
+      {overlay && <TileLayer key={overlay.url} url={overlay.url} attribution={overlay.attribution} opacity={overlay.opacity ?? 0.85} maxNativeZoom={8} maxZoom={19} zIndex={5} className="wx-tiles" />}
       {inner}
       <SizeWatcher />
       <FitBounds bounds={bounds} points={fitPoints} />

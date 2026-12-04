@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, ClipboardList, Database, FileText, Siren } from 'lucide-react';
 import { Badge, Button, Callout, Card, CardHeader, EmptyState, Skeleton, Stat } from '../../design/ui.jsx';
 import { BarChart, HBars, StackedBar } from '../../design/charts.jsx';
-import { CATEGORIES, OPERATIONAL, VERIFICATION, categoryOf, timeAgo } from '../../shared/domain.js';
+import { CATEGORIES, OPERATIONAL, REGIONS, VERIFICATION, categoryOf, timeAgo } from '../../shared/domain.js';
 import { opsAudit, opsOverview, opsReports } from '../../shared/api/client.js';
 import { navigate } from '../../shared/router.js';
 import MapView from '../../shared/map/MapView.jsx';
 import { useNewReportTick } from '../LiveAlerts.jsx';
+import { DistrictWeatherRow, useWeatherConfigured } from '../../shared/weather/live.jsx';
 
 export const FRESH = { fresh: { label: 'Fresh', tone: 'success' }, delayed: { label: 'Delayed', tone: 'advisory' }, stale: { label: 'Stale', tone: 'warning' }, unknown: { label: 'Unknown', tone: 'neutral' } };
 export const ACTIONS = { 'auth.signed_in': 'Signed in', 'report.verification_recorded': 'Review decision', 'report.operational_status_changed': 'Status change', 'report.edited': 'Report edited', 'incident.assigned': 'Team assigned', 'incident.note_added': 'Note added' };
@@ -17,6 +18,7 @@ export function reportMarkers(rows, selectedId) {
 
 export default function Overview({ ctx }) {
   const tick = useNewReportTick();
+  const wxOk = useWeatherConfigured();
   const [data, setData] = useState(null);
   const [reports, setReports] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -55,6 +57,8 @@ export default function Overview({ ctx }) {
       <Card><CardHeader title="Report locations" subtitle="Reports that shared coordinates" action={<Button size="sm" variant="ghost" onClick={() => navigate('ops/map')}>Full map</Button>} />
         <MapView height={340} theme={ctx.theme} markers={reportMarkers(reports)} fitPoints={reports.filter((r) => r.latitude != null).map((r) => [r.latitude, r.longitude])} onMarkerClick={(id) => navigate(`ops/queue/${id}`)} label="Report locations" /></Card>
       <div className="stack gap-5">
+        {wxOk && <Card><CardHeader title="Weather in your districts" subtitle="OpenWeather · current conditions and next-24 h rain" action={<Button size="sm" variant="ghost" onClick={() => navigate('ops/map')}>Live layers</Button>} />
+          <div className="card-body stack gap-3">{REGIONS.map((r) => <DistrictWeatherRow key={r.value} region={r} />)}<span className="t-xs t-muted">Computer model, not an official warning. Compare with Open-Meteo on each case file.</span></div></Card>}
         <Card><CardHeader title="Data sources" action={<Button size="sm" variant="ghost" icon={Database} onClick={() => navigate('ops/sources')}>Manage</Button>} />
           <div className="card-body stack gap-3">{data.sources.map((s) => <div key={s.id} className="row between gap-3"><span className="stack"><span className="t-sm t-strong">{s.name}</span><span className="t-xs t-muted">{s.last_success_at ? `Last success ${timeAgo(s.last_success_at)}` : 'Never fetched'} · {s.observations} values</span></span><Badge tone={(FRESH[s.freshness] ?? FRESH.unknown).tone} dot>{(FRESH[s.freshness] ?? FRESH.unknown).label}</Badge></div>)}
             <span className="t-xs t-muted">River gauges and official warnings are not connected yet.</span></div></Card>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Rectangle, Tooltip, Marker } from 'react-leaflet';
 import L from 'leaflet';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Ambulance, CloudRain, Flame, LifeBuoy, LocateFixed, MapPin, Mountain, Navigation, Pause, Phone, Play, Shield, Tent, Users } from 'lucide-react';
+import { Ambulance, CloudRain, CloudSun, Flame, LifeBuoy, LocateFixed, MapPin, Mountain, Navigation, Pause, Phone, Play, Shield, Tent, Users } from 'lucide-react';
 import { Badge, Button, Card, EmptyState, IconButton, Segmented } from '../../design/ui.jsx';
 import MapView from '../../shared/map/MapView.jsx';
 import { getHelpPoints, getMapFeatures, getRainGrid } from '../../shared/api/client.js';
@@ -10,12 +10,14 @@ import { REGIONS, VERIFICATION, categoryOf, parseUtc, timeAgo } from '../../shar
 import { usePrefs } from '../../shared/prefs.jsx';
 import { navigate } from '../../shared/router.js';
 import { PageHead, RAIN_LEGEND, StateBadges, rainColor } from '../components/parts.jsx';
+import { LayerLegend, OW_LAYERS, SourceCompare, WeatherNowDetail, owOverlay, useWeatherConfigured } from '../../shared/weather/live.jsx';
 
 /* Four purpose-built map views. Each picks a base map and layers for one question people actually ask. */
 const MODES = [
   { value: 'now', label: 'What’s happening', icon: Users, basemap: 'streets', layers: { reports: true, rain: false, help: false } },
   { value: 'rain', label: 'Rain ahead', icon: CloudRain, basemap: 'terrain', layers: { reports: false, rain: true, help: false } },
   { value: 'help', label: 'Find help', icon: LifeBuoy, basemap: 'streets', layers: { reports: false, rain: false, help: true } },
+  { value: 'live', label: 'Live weather', icon: CloudSun, basemap: 'satellite', layers: { reports: false, rain: false, help: false }, ow: 'clouds_new', needsOw: true },
   { value: 'slope', label: 'Hills & slopes', icon: Mountain, basemap: 'terrain', layers: { reports: true, rain: true, help: false }, filter: (c) => ['landslide', 'blocked-road'].includes(c) },
 ];
 const HELP_KIND = { health: { label: 'Hospital / clinic', icon: Ambulance, color: '#e5484d' }, police: { label: 'Police', icon: Shield, color: '#2a6fdb' }, fire: { label: 'Fire station', icon: Flame, color: '#f08c00' }, shelter: { label: 'Shelter / assembly', icon: Tent, color: '#2fa36b' } };
@@ -41,8 +43,10 @@ export default function MapPage({ region }) {
   const [flyTo, setFlyTo] = useState(null);
   const [locError, setLocError] = useState('');
   const timer = useRef(null);
+  const owReady = useWeatherConfigured();
+  const [owLayer, setOwLayer] = useState(null);
 
-  useEffect(() => { setBasemap(preset.basemap); setLayers(preset.layers); setSelected(null); setPlaying(false); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setBasemap(preset.basemap); setLayers(preset.layers); setOwLayer(preset.ow ?? null); setSelected(null); setPlaying(false); }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let live = true; setSelected(null); setHour(0);
     setReports({ status: 'loading', items: [] }); setGrid({ status: 'loading' });
@@ -78,6 +82,12 @@ export default function MapPage({ region }) {
   const helpSorted = useMemo(() => { const origin = me ?? region.center; return help.points.map((p) => ({ ...p, km: km(origin, [p.lat, p.lon]) })).sort((a, b) => a.km - b.km); }, [help.points, me, region.center]);
   const helpLayer = layers.help ? helpSorted.map((p) => <Marker key={p.id} position={[p.lat, p.lon]} icon={helpIcons[p.kind]}><Tooltip direction="top">{p.name ?? HELP_KIND[p.kind].label}</Tooltip></Marker>) : null;
   const meLayer = me ? <Marker position={me} icon={meIcon} /> : null;
+  const omTotal = useMemo(() => {
+    if (grid.status !== 'ready') return null;
+    const [lat, lon] = region.center;
+    const cell = grid.cells.reduce((b, c) => ((c.latitude - lat) ** 2 + (c.longitude - lon) ** 2 < (b.latitude - lat) ** 2 + (b.longitude - lon) ** 2 ? c : b));
+    return Math.round(cell.values.slice(0, 24).reduce((t, v) => t + (v ?? 0), 0) * 10) / 10;
+  }, [grid, region]);
   const sel = reports.items.find((f) => f.id === selected);
   const hourLabel = grid.status === 'ready' ? parseUtc(grid.times[hour]).toLocaleString([], { weekday: 'short', hour: 'numeric' }) : '';
 
@@ -89,7 +99,7 @@ export default function MapPage({ region }) {
   return <div className="stack gap-5">
     <PageHead eyebrow="Explore" title="Maps">Pick what you want to see. Public report locations are rounded to about 100 m.</PageHead>
     <div className="chip-row" role="group" aria-label="Map view">
-      {MODES.map((m) => <button key={m.value} type="button" className="chip" aria-pressed={mode === m.value} onClick={() => setMode(m.value)}><m.icon aria-hidden="true" />{m.label}</button>)}
+      {MODES.filter((m) => !m.needsOw || owReady).map((m) => <button key={m.value} type="button" className="chip" aria-pressed={mode === m.value} onClick={() => setMode(m.value)}><m.icon aria-hidden="true" />{m.label}</button>)}
     </div>
     <div className="map-toolbar">
       <Segmented label="Area" value={region.value} onChange={(v) => set({ region: v })} options={REGIONS.map((r) => ({ value: r.value, label: r.label }))} />
@@ -98,8 +108,12 @@ export default function MapPage({ region }) {
       </div>
     </div>
     <div className="map-page">
-      <MapView bounds={region.bounds} basemap={basemap} markers={markers} onMarkerClick={setSelected} height="min(68vh, 640px)" theme={resolvedTheme} flyTo={flyTo} label={`Map of ${region.label}`} inner={<>{rainLayer}{helpLayer}{meLayer}</>}>
+      <MapView bounds={region.bounds} basemap={basemap} markers={markers} onMarkerClick={setSelected} height="min(68vh, 640px)" theme={resolvedTheme} flyTo={flyTo} label={`Map of ${region.label}`} overlay={owLayer && owReady ? owOverlay(owLayer) : null} inner={<>{rainLayer}{helpLayer}{meLayer}</>}>
         <div className="map-overlay" style={{ top: 12, right: 12 }}><IconButton icon={LocateFixed} label="Show my location" outlined onClick={locate} /></div>
+        {mode === 'live' && owReady && <div className="map-overlay wx-layer-bar" style={{ left: 56, top: 12 }} role="group" aria-label="Weather layer">
+          {OW_LAYERS.map((l) => <button key={l.value} type="button" className="wx-layer-btn" aria-pressed={owLayer === l.value} onClick={() => setOwLayer(l.value)}><l.icon aria-hidden="true" />{l.label}</button>)}
+        </div>}
+        {owLayer && owReady && <div className="map-overlay" style={{ left: 12, bottom: 28 }}><LayerLegend layer={owLayer} /></div>}
         {layers.rain && grid.status === 'ready' && <div className="map-overlay" style={{ left: 12, right: 12, bottom: 28 }}>
           <div className="time-scrub">
             <button type="button" className="icon-btn" aria-label={playing ? 'Pause rain animation' : 'Play rain animation'} onClick={() => setPlaying((p) => !p)}>{playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}</button>
@@ -110,6 +124,12 @@ export default function MapPage({ region }) {
       </MapView>
       <aside className="stack gap-3">
         {locError && <Badge tone="warning">{locError}</Badge>}
+        {mode === 'live' && <Card pad><div className="stack gap-4">
+          <span className="t-strong row gap-2"><CloudSun size={16} aria-hidden="true" />Weather now in {region.label}</span>
+          <WeatherNowDetail center={region.center} />
+          <SourceCompare center={region.center} openMeteoMm={omTotal} openMeteoAge={grid.ingested_at} />
+          <span className="t-xs t-muted">The map layer is OpenWeather’s current model analysis, refreshed about every 10 minutes. It is not radar and not an official warning.</span>
+        </div></Card>}
         {layers.rain && <Card pad><div className="stack gap-3">
           <span className="t-strong row gap-2"><CloudRain size={16} aria-hidden="true" />Rain forecast · mm per hour</span>
           {grid.status === 'ready' ? <>
