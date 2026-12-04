@@ -119,8 +119,11 @@
 .kit-item[aria-pressed='true'] .kit-icon { background: var(--success-solid); color: #fff; transform: rotate(-8deg) scale(1.05); }
 
 /* ---------- Weather & maps ---------- */
+/* Two columns only when the card itself is wide enough (container query), not the window. */
+#rain-card, .rain-host { container-type: inline-size; }
 .rain-clock { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); align-items: center; }
-@media (min-width: 640px) { .rain-clock { grid-template-columns: 220px minmax(0, 1fr); } }
+.rain-clock > .stack { min-width: 0; }
+@container (min-width: 540px) { .rain-clock { grid-template-columns: 220px minmax(0, 1fr); } }
 .rain-clock svg text { font-family: inherit; }
 .rain-scale { display: flex; height: 10px; border-radius: 10px; overflow: hidden; }
 .rain-scale span { flex: 1; }
@@ -372,3 +375,46 @@ button.now-tile:hover { background: rgb(255 255 255 / 0.2); }
 .wx-row { display: flex; align-items: center; gap: 12px; }
 .wx-row-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--info-bg); color: var(--info-text); }
 .wx-row-icon svg { width: 20px; height: 20px; }
+
+/* ───────── Jal, the assistant avatar ───────── */
+.agent-avatar { position: relative; width: 196px; height: 200px; margin: 0 auto; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; --lvl: 0; -webkit-tap-highlight-color: transparent; }
+.agent-avatar:disabled { cursor: default; opacity: .75; }
+.agent-avatar:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+.agent-halo, .agent-halo::before { position: absolute; left: 50%; top: 54%; width: 176px; height: 176px; margin: -88px 0 0 -88px; border-radius: 50%; border: 2px solid rgb(32 166 207 / .28); animation: orbBreath 3.2s ease-in-out infinite; pointer-events: none; }
+.agent-halo::before { content: ""; left: 0; top: 0; margin: 0; width: 100%; height: 100%; transform: scale(1.14); opacity: .55; animation-delay: 1.1s; }
+.agent-avatar.is-listening .agent-halo { border-color: rgb(229 72 77 / .45); transform: scale(calc(1 + var(--lvl) * .22)); animation: none; transition: transform 90ms linear; }
+.agent-avatar.is-listening .agent-halo::before { border-color: rgb(229 72 77 / .3); transform: scale(calc(1.14 + var(--lvl) * .35)); animation: none; }
+.agent-mic { position: absolute; right: 26px; bottom: 18px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: var(--accent); border: 3px solid var(--bg); box-shadow: var(--shadow-md); transition: background 150ms, transform 150ms; }
+.agent-mic svg { width: 20px; height: 20px; }
+.agent-avatar.is-listening .agent-mic { background: #e5484d; }
+.agent-avatar:hover:not(:disabled) .agent-mic { transform: scale(1.08); }
+
+.jal { overflow: visible; filter: drop-shadow(0 14px 22px rgb(11 79 108 / .28)); }
+.jal-float { animation: jal-float 4s ease-in-out infinite; transform-origin: 80px 110px; }
+@keyframes jal-float { 50% { transform: translateY(-6px); } }
+.jal-shadow { animation: jal-shadow 4s ease-in-out infinite; transform-origin: 80px 162px; }
+@keyframes jal-shadow { 50% { transform: scaleX(.85); opacity: .12; } }
+.jal-eye { transform-box: fill-box; transform-origin: center; animation: jal-blink 5s infinite; }
+@keyframes jal-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.jal-lean { transition: transform 300ms var(--ease); transform-origin: 80px 150px; }
+.jal-mouth { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.jal-waves { opacity: 0; }
+/* listening: wide eyes, small "o", leans in with the voice */
+.jal-listening .jal-lean { transform: rotate(-4deg) scale(calc(1 + var(--lvl) * .05)); }
+.jal-listening .jal-eye { animation: none; transform: scale(1.12); }
+.jal-listening .jal-pupil { transform: translateY(-2px); }
+.jal-listening .jal-smile { opacity: 0; }
+.jal-listening .jal-mouth { opacity: 1; transform: scale(.55, .7); }
+/* speaking: mouth moves, sound waves pulse */
+.jal-speaking .jal-smile { opacity: 0; }
+.jal-speaking .jal-mouth { opacity: 1; animation: jal-talk .32s ease-in-out infinite alternate; }
+@keyframes jal-talk { from { transform: scale(.9, .35); } to { transform: scale(1, 1.15); } }
+.jal-speaking .jal-waves { opacity: 1; animation: jal-waves 1s ease-in-out infinite; }
+@keyframes jal-waves { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .jal-float, .jal-shadow, .jal-eye, .jal-speaking .jal-mouth, .jal-speaking .jal-waves, .agent-halo, .agent-halo::before { animation: none !important; } }
+
+/* Scrolling rows: fade the edge so a cut-off chip reads as "more this way", not as a bug.
+   On wider screens chips simply wrap. */
+.chip-row { padding-right: 32px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+@media (min-width: 720px) { .chip-row { flex-wrap: wrap; overflow: visible; padding-right: 0; -webkit-mask-image: none; mask-image: none; } }
+.tip-track { padding-right: 40px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); }

@@ -8,6 +8,7 @@ import { useReportsStore } from '../../shared/offline/store.js';
 import { VERIFICATION } from '../../shared/domain.js';
 import { navigate } from '../../shared/router.js';
 import { PageHead, rainSummary, useRain } from '../components/parts.jsx';
+import JalAvatar from '../../design/JalAvatar.jsx';
 
 /* Retrieval-only assistant: answers are assembled from the guidance library and live server data, each with its
    source. No generative model is used, so nothing is invented — unmatched questions get an honest fallback. */
@@ -66,9 +67,11 @@ export default function AssistantPage({ region }) {
   return <div className="stack gap-5" style={{ maxWidth: 760 }}>
     <PageHead eyebrow="Assistant" title="Ask JALDRISHTI" action={<button type="button" className="icon-btn outlined" aria-pressed={voiceOn} aria-label={voiceOn ? 'Mute spoken answers' : 'Speak answers aloud'} onClick={() => { setVoiceOn((v) => !v); stopSpeaking(); setSpeaking(false); }}>{voiceOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>} />
     <div className="stack gap-3" style={{ padding: 'var(--s-6) 0 var(--s-2)' }}>
-      <button type="button" className={`agent-orb ${listening ? 'is-listening' : ''} ${speaking ? 'is-speaking' : ''}`} style={{ '--lvl': listener.level }} disabled={!canListen}
+      <button type="button" className={`agent-avatar ${listening ? 'is-listening' : ''} ${speaking ? 'is-speaking' : ''}`} style={{ '--lvl': listener.level }} disabled={!canListen}
         aria-label={listening ? 'Stop listening' : 'Talk to the assistant'} onClick={() => { if (speaking) { stopSpeaking(); setSpeaking(false); } if (listening) listener.stop(); else listener.start(); }}>
-        {listening ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
+        <span className="agent-halo" aria-hidden="true" />
+        <JalAvatar state={listening ? 'listening' : speaking ? 'speaking' : 'idle'} level={listener.level} />
+        <span className="agent-mic" aria-hidden="true">{listening ? <Square /> : <Mic />}</span>
       </button>
       <p className="agent-state" aria-live="polite">{status}</p>
     </div>
