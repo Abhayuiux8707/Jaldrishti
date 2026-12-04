@@ -46,6 +46,8 @@ async def request_controls(request: Request, call_next):
     if size and size.isdigit() and int(size) > settings.max_request_bytes:
         return JSONResponse(status_code=413, content={"error": {"code": "request_too_large", "message": "Request body exceeds the configured size limit.", "request_id": request_id}}, headers={"X-Request-ID": request_id})
     client = request.client.host if request.client else "unknown"
+    if settings.trust_proxy_headers:
+        client = request.headers.get("x-real-ip") or request.headers.get("x-forwarded-for", client).split(",")[0].strip()
     if request.url.path.startswith("/api/v1/weather/tiles/"):
         client = f"tiles:{client}"  # map tiles come in bursts; they have their own bucket and upstream cap
     now = time.monotonic()

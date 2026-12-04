@@ -16,6 +16,8 @@ A flood and landslide platform that connects the people who see a hazard first w
 
 Pilot districts: **Chamoli** (Uttarakhand) · **Dhemaji** (Assam) · **Sindhupalchok** (Nepal)
 
+**[Try the phone app](https://jaldrishti-pearl.vercel.app)** · **[Authority console](https://jaldrishti-pearl.vercel.app/ops/)**
+
 </div>
 
 <p align="center">
@@ -199,6 +201,14 @@ The same controls are available from the command line (run from `backend`):
 ```
 
 Demo controls are disabled when `APP_ENV=production`.
+
+## Live demo on Vercel
+
+**https://jaldrishti-pearl.vercel.app** (phone app) · **https://jaldrishti-pearl.vercel.app/ops/** (console)
+
+The web app is served as static files and the API runs as one Python function ([api/index.py](api/index.py)). Vercel functions have no lasting disk, so each cold start creates a fresh SQLite database with the labelled demo data, a demo coordinator account (from the `DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD` environment variables) and fresh Open-Meteo forecasts. Reports and alerts added during a visit last until the function goes idle. For a lasting deployment, point `DATABASE_URL` at PostgreSQL with PostGIS.
+
+Environment variables on Vercel: `SECRET_KEY`, `DEMO_LOGIN_EMAIL`, `DEMO_LOGIN_PASSWORD`, and optionally `OPENWEATHER_API_KEY`. Pushes to `main` redeploy automatically.
 
 ## Data sources
 

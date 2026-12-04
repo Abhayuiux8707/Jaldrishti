@@ -8,10 +8,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+from app.core.config import settings
 from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter(prefix="/help-points", tags=["help points"])
-CACHE_DIR = Path(__file__).resolve().parents[3] / "cache" / "help_points"
+CACHE_DIR = Path(settings.help_cache_dir) if settings.help_cache_dir else Path(__file__).resolve().parents[3] / "cache" / "help_points"
 MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 MAX_AGE_HOURS = 24 * 7
 

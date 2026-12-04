@@ -1,0 +1,6 @@
+# Python packages for the Vercel function (api/index.py). The full local/dev list is backend/requirements.txt.
+fastapi>=0.115,<1
+sqlalchemy>=2.0,<3
+geoalchemy2>=0.17,<1
+pydantic-settings>=2.7,<3
+httpx>=0.28,<1

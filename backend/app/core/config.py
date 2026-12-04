@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     max_request_bytes: int = 1_048_576
     rate_limit_per_minute: int = 120
     openweather_api_key: str = ""
+    trust_proxy_headers: bool = False  # behind a trusted proxy (e.g. Vercel), rate-limit by the client IP it forwards
+    help_cache_dir: str = ""  # writable folder for cached help points; defaults to backend/cache
 
     @field_validator("database_url")
     @classmethod
