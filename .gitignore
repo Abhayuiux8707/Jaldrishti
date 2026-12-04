@@ -13,3 +13,6 @@ backend/.pytest_cache/
 backend/*.db
 *.py[cod]
 *.db
+
+# Local-only test login (never commit)
+backend/dev-login.local.txt

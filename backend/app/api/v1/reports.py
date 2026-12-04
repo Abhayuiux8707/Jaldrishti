@@ -7,7 +7,8 @@ from geoalchemy2 import Geography
 from sqlalchemy import cast, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.security import require_authority
+from app.core.security import Actor, require_authority, require_coordinator
+from app.services import audit
 from app.db.session import get_db
 from app.models import Report, ReportStatusHistory, VerificationRecord
 from app.schemas import HistoryOut, ReportCreate, ReportOut, ReportPatch, StatusChange, VerificationCreate
@@ -96,10 +97,12 @@ def get_report(report_id: UUID, db: Session = Depends(get_db)):
 
 
 @router.patch("/{report_id}")
-def patch_report(report_id: UUID, payload: ReportPatch, db: Session = Depends(get_db), actor: str = Depends(require_authority)):
+def patch_report(report_id: UUID, payload: ReportPatch, db: Session = Depends(get_db), actor: Actor = Depends(require_coordinator)):
     report = db.get(Report, report_id)
     if report is None: raise HTTPException(404, detail={"code": "report_not_found", "message": "Report not found."})
+    changes = payload.model_dump(exclude_unset=True, mode="json")
     for key, value in payload.model_dump(exclude_unset=True).items(): setattr(report, key, value)
+    audit.record(db, actor, "report.edited", "report", report.id, fields=sorted(changes))
     db.commit(); db.refresh(report)
     return {"data": report_record(report, include_coordinates=True)}
 
@@ -114,28 +117,31 @@ def report_history(report_id: UUID, db: Session = Depends(get_db)):
 
 
 @router.post("/{report_id}/status")
-def update_report_status(report_id: UUID, payload: StatusChange, db: Session = Depends(get_db), _actor: str = Depends(require_authority)):
+def update_report_status(report_id: UUID, payload: StatusChange, db: Session = Depends(get_db), actor: Actor = Depends(require_coordinator)):
     report = db.get(Report, report_id)
     if report is None: raise HTTPException(404, detail={"code": "report_not_found", "message": "Report not found."})
     if payload.dimension != "operational":
         raise HTTPException(403, detail={"code": "use_verification_workflow", "message": "Verification state changes must use the attributable verification endpoint."})
-    report = change_status(db, report, payload.dimension, payload.new_status, payload.reason, payload.changed_by)
+    previous = report.operational_state
+    audit.record(db, actor, "report.operational_status_changed", "report", report.id, previous=previous, new=payload.new_status, reason=payload.reason)
+    report = change_status(db, report, payload.dimension, payload.new_status, payload.reason, actor.name)
     return {"data": report_record(report, include_coordinates=True)}
 
 
 @router.post("/{report_id}/verification")
-def verify_report(report_id: UUID, payload: VerificationCreate, db: Session = Depends(get_db), _actor: str = Depends(require_authority)):
+def verify_report(report_id: UUID, payload: VerificationCreate, db: Session = Depends(get_db), actor: Actor = Depends(require_authority)):
     report = db.get(Report, report_id)
     if report is None: raise HTTPException(404, detail={"code": "report_not_found", "message": "Report not found."})
+    audit.record(db, actor, "report.verification_recorded", "report", report.id, previous=report.verification_state, result=payload.result, method=payload.method, reason=payload.reason)
     if report.verification_state != payload.result:
-        change_status(db, report, "verification", payload.result, payload.reason, payload.reviewer_id)
-    record = VerificationRecord(report_id=report.id, result=payload.result, method=payload.method, reviewer_id=payload.reviewer_id, notes=payload.notes, evidence_references=payload.evidence_references, confidence=payload.confidence)
+        change_status(db, report, "verification", payload.result, payload.reason, actor.name)
+    record = VerificationRecord(report_id=report.id, result=payload.result, method=payload.method, reviewer_id=actor.name, notes=payload.notes, evidence_references=payload.evidence_references, confidence=payload.confidence)
     db.add(record); db.commit(); db.refresh(record); db.refresh(report)
     return {"data": {"id": str(record.id), "report_id": str(report.id), "result": record.result, "method": record.method, "reviewer_id": record.reviewer_id, "notes": record.notes, "evidence_references": record.evidence_references, "confidence": record.confidence, "created_at": record.created_at.isoformat()}}
 
 
 @router.get("/{report_id}/verification")
-def get_verifications(report_id: UUID, db: Session = Depends(get_db), _actor: str = Depends(require_authority)):
+def get_verifications(report_id: UUID, db: Session = Depends(get_db), _actor: Actor = Depends(require_authority)):
     if db.get(Report, report_id) is None: raise HTTPException(404, detail={"code": "report_not_found", "message": "Report not found."})
     records = db.query(VerificationRecord).filter_by(report_id=report_id).order_by(VerificationRecord.created_at.asc()).all()
     return {"data": [{"id": str(row.id), "result": row.result, "method": row.method, "reviewer_id": row.reviewer_id, "notes": row.notes, "evidence_references": row.evidence_references, "confidence": row.confidence, "created_at": row.created_at.isoformat()} for row in records]}

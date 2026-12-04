@@ -2,7 +2,14 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+def _utc(value):
+    """SQLite returns naive datetimes; every stored time is UTC, so label it explicitly."""
+    if isinstance(value, datetime) and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
 
 CATEGORIES = {"flooding", "flash-flood", "rising-water", "landslide", "blocked-road", "infrastructure", "heavy-rainfall-impact", "other"}
 
@@ -51,13 +58,13 @@ class StatusChange(BaseModel):
     dimension: Literal["verification", "operational"]
     new_status: str
     reason: str = Field(min_length=3, max_length=500)
-    changed_by: str = Field(min_length=2, max_length=120)
+    changed_by: str | None = Field(default=None, max_length=120)  # ignored: the signed-in actor is recorded
 
 
 class VerificationCreate(BaseModel):
     result: Literal["verified", "rejected", "needs_more_information", "duplicate", "under_review"]
     method: str = Field(min_length=3, max_length=60)
-    reviewer_id: str = Field(min_length=2, max_length=120)
+    reviewer_id: str | None = Field(default=None, max_length=120)  # ignored: the signed-in actor is recorded
     reason: str = Field(min_length=3, max_length=500)
     notes: str = Field(default="", max_length=4000)
     evidence_references: list[str] = Field(default_factory=list, max_length=20)
@@ -79,6 +86,7 @@ class ReportOut(BaseModel):
     district: str | None
     state_or_region: str | None
     country_code: str
+    source_type: str
     delivery_state: str
     verification_state: str
     operational_state: str
@@ -87,6 +95,8 @@ class ReportOut(BaseModel):
     observed_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+    _aware = field_validator("created_at", "updated_at", "observed_at")(_utc)
 
 
 class HistoryOut(BaseModel):
@@ -100,6 +110,8 @@ class HistoryOut(BaseModel):
     reason: str
     created_at: datetime
 
+    _aware = field_validator("created_at")(_utc)
+
 
 class ObservationOut(BaseModel):
     id: UUID
@@ -112,6 +124,8 @@ class ObservationOut(BaseModel):
     observation_time: datetime
     ingestion_time: datetime
     freshness: str
+
+    _aware = field_validator("observation_time", "ingestion_time")(_utc)
     quality_flag: str
     station_id: str | None
     latitude: float | None

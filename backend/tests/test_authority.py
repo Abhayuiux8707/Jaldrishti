@@ -1,0 +1,77 @@
+from app.core.security import hash_password
+from app.db.session import get_db
+from app.main import app
+from app.models import User
+from tests.test_api import client, payload  # noqa: F401  (fixture re-export)
+
+
+def make_user(email, role, name):
+    db = next(app.dependency_overrides[get_db]())
+    db.add(User(email=email, display_name=name, role=role, password_hash=hash_password("correct-horse-battery")))
+    db.commit()
+
+
+def sign_in(client, email):
+    response = client.post("/api/v1/auth/login", json={"email": email, "password": "correct-horse-battery"})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['data']['token']}"}
+
+
+def submit(client, **kwargs):
+    return client.post("/api/v1/reports", json=payload(**kwargs)).json()["data"]["id"]
+
+
+def test_login_rejects_wrong_password_and_bad_tokens(client):
+    make_user("r@example.org", "reviewer", "Rhea Reviewer")
+    assert client.post("/api/v1/auth/login", json={"email": "r@example.org", "password": "wrong"}).status_code == 401
+    assert client.get("/api/v1/auth/me", headers={"Authorization": "Bearer forged.token"}).status_code == 401
+    headers = sign_in(client, "R@Example.org")
+    assert client.get("/api/v1/auth/me", headers=headers).json()["data"]["display_name"] == "Rhea Reviewer"
+
+
+def test_reviewer_verifies_but_cannot_change_response(client):
+    make_user("r@example.org", "reviewer", "Rhea Reviewer")
+    headers = sign_in(client, "r@example.org")
+    report_id = submit(client)
+    body = {"result": "under_review", "method": "phone_call", "reason": "Calling the panchayat.", "reviewer_id": "spoofed-name"}
+    assert client.post(f"/api/v1/reports/{report_id}/verification", json=body, headers=headers).status_code == 200
+    history = client.get(f"/api/v1/reports/{report_id}/history").json()["data"]
+    assert history[-1]["new_status"] == "under_review"
+    detail = client.get(f"/api/v1/authority/reports/{report_id}", headers=headers).json()
+    assert detail["verification_records"][0]["reviewer"] == "Rhea Reviewer"  # body-supplied name ignored
+    blocked = client.post(f"/api/v1/reports/{report_id}/status", json={"dimension": "operational", "new_status": "acknowledged", "reason": "Seen."}, headers=headers)
+    assert blocked.status_code == 403
+
+
+def test_coordinator_assigns_notes_and_audit_trail(client):
+    make_user("c@example.org", "coordinator", "Chandra Coordinator")
+    headers = sign_in(client, "c@example.org")
+    report_id = submit(client)
+    assert client.post(f"/api/v1/reports/{report_id}/status", json={"dimension": "operational", "new_status": "acknowledged", "reason": "Seen."}, headers=headers).status_code == 200
+    assigned = client.post(f"/api/v1/authority/incidents/{report_id}/assign", json={"team": "Block QRT", "note": "Check embankment"}, headers=headers)
+    assert assigned.status_code == 200 and "No external dispatch" in assigned.json()["notice"]
+    assert client.post(f"/api/v1/authority/incidents/{report_id}/notes", json={"body": "Team en route."}, headers=headers).status_code == 200
+    actions = [row["action"] for row in client.get("/api/v1/authority/audit", headers=headers).json()["data"]]
+    assert {"auth.signed_in", "report.operational_status_changed", "incident.assigned", "incident.note_added"} <= set(actions)
+    queue = client.get("/api/v1/authority/reports?queue=true", headers=headers).json()["data"]
+    assert queue[0]["assigned_team"] == "Block QRT"
+
+
+def test_context_reports_missing_signals_and_nearby(client):
+    make_user("r@example.org", "reviewer", "Rhea Reviewer")
+    headers = sign_in(client, "r@example.org")
+    first = submit(client, location_precision="map_pin", location_source="map_pin", latitude=30.4, longitude=79.3)
+    submit(client, location_precision="map_pin", location_source="map_pin", latitude=30.42, longitude=79.31)
+    submit(client, location_precision="map_pin", location_source="map_pin", latitude=27.5, longitude=94.6)  # far away
+    context = client.get(f"/api/v1/authority/reports/{first}", headers=headers).json()["context"]
+    signals = {s["id"]: s for s in context["signals"]}
+    assert signals["nearby_reports"]["value"] == 1
+    assert signals["rain_forecast"]["state"] == "missing"
+    assert signals["river_gauge"]["state"] == "not_connected"
+    overview = client.get("/api/v1/authority/overview", headers=headers).json()["data"]
+    assert overview["total_reports"] == 3 and overview["awaiting_review"] == 3
+
+
+def test_authority_routes_require_sign_in(client):
+    assert client.get("/api/v1/authority/overview").status_code == 401
+    assert client.get("/api/v1/authority/audit").status_code == 401

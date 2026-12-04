@@ -1,120 +1,68 @@
-const configuredBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
-const API_BASE = configuredBase.replace(/\/$/, '');
-const HEALTH_BASE = new URL(API_BASE).origin;
+/** Single API boundary for both apps. Every function returns server data unchanged in meaning. */
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api/v1').replace(/\/$/, '');
+const ORIGIN = new URL(API_BASE).origin;
+const TOKEN_KEY = 'jaldrishti.ops.session';
 
-async function request(url, { method = 'GET', body, headers = {}, timeoutMs = 10000 } = {}) {
+export class ApiError extends Error {
+  constructor(message, { status, code, offline } = {}) { super(message); this.status = status; this.code = code; this.offline = offline; }
+}
+
+export function getSession() {
+  try { const s = JSON.parse(sessionStorage.getItem(TOKEN_KEY)); return s && new Date(s.expires_at) > new Date() ? s : null; } catch { return null; }
+}
+export function setSession(session) { try { session ? sessionStorage.setItem(TOKEN_KEY, JSON.stringify(session)) : sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage optional */ } }
+
+async function request(path, { method = 'GET', body, headers = {}, auth = false, timeoutMs = 12000, base = API_BASE } = {}) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const session = auth ? getSession() : null;
   try {
-    const response = await fetch(url, { method, headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined, signal: controller.signal });
+    const response = await fetch(`${base}${path}`, {
+      method, signal: controller.signal, body: body ? JSON.stringify(body) : undefined,
+      headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(session ? { Authorization: `Bearer ${session.token}` } : {}), ...headers },
+    });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const error = new Error(payload?.error?.message ?? payload?.detail?.message ?? `Request failed (${response.status}).`);
-      error.status = response.status;
-      error.code = payload?.error?.code ?? payload?.detail?.code;
-      throw error;
+      if (response.status === 401 && auth) { setSession(null); window.dispatchEvent(new Event('jaldrishti:signed-out')); }
+      throw new ApiError(payload?.error?.message ?? payload?.detail?.message ?? `Request failed (${response.status}).`, { status: response.status, code: payload?.error?.code ?? payload?.detail?.code });
     }
     return payload;
   } catch (error) {
-    if (error.name === 'AbortError') throw new Error('The JALDRISHTI API took too long to respond. Try again.');
-    if (error instanceof TypeError) throw new Error('The JALDRISHTI API could not be reached. Check that the backend is running.');
-    throw error;
-  } finally {
-    window.clearTimeout(timeout);
-  }
+    if (error instanceof ApiError) throw error;
+    if (error.name === 'AbortError') throw new ApiError('The server took too long to respond.', { offline: true });
+    throw new ApiError('The JALDRISHTI server could not be reached.', { offline: true });
+  } finally { clearTimeout(timer); }
 }
 
-// The API stores UTC. SQLite development mode drops the offset, so treat zone-less timestamps as UTC rather than local time.
-function parseUtc(value) {
-  if (!value) return null;
-  return new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}Z`);
-}
+const qs = (params) => { const p = new URLSearchParams(); Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') p.set(k, String(v)); }); return p.toString(); };
 
-function toCommunityReport(raw) {
-  const status = raw.verification_state === 'verified' ? 'backend_verified'
-    : raw.verification_state === 'rejected' ? 'backend_rejected'
-      : raw.verification_state === 'under_review' ? 'backend_under_review'
-        : raw.verification_state === 'needs_more_information' ? 'backend_needs_information'
-          : raw.verification_state === 'duplicate' ? 'backend_duplicate' : 'backend_received';
-  const created = parseUtc(raw.created_at) ?? new Date();
-  const precisionLabels = { gps: 'GPS location', manual: 'Place entered by reporter', map_pin: 'Map pin', area_label: 'Selected area · approximate', unknown: 'Location unknown' };
-  return {
-    id: raw.id, reportNumber: raw.report_number, category: raw.category,
-    location: raw.location_name || 'Location unknown', locationPrecision: raw.location_precision,
-    locationPrecisionLabel: precisionLabels[raw.location_precision] || raw.location_precision,
-    description: raw.description || 'No description added.', status,
-    source: 'Community report · received by JALDRISHTI API', updated: `Received · ${created.toLocaleString()}`,
-    createdAt: raw.created_at, verified: raw.verification_state === 'verified', isBackend: true, isLocal: false,
-    operationalState: raw.operational_state,
-    operationalLabel: operationalLabels[raw.operational_state] ?? raw.operational_state,
-    timeline: [{ status, label: 'Persisted by JALDRISHTI API', time: created.toLocaleString() }],
-  };
-}
+// ---- Health
+export const getHealth = () => request('/health/ready', { base: ORIGIN, timeoutMs: 5000 });
 
-const operationalLabels = {
-  new: 'New · not yet acknowledged', acknowledged: 'Acknowledged', monitoring: 'Monitoring',
-  response_initiated: 'Response initiated', resolved: 'Resolved', closed: 'Closed',
-};
-const verificationKeys = {
-  unverified: 'backend_received', under_review: 'backend_under_review', verified: 'backend_verified',
-  rejected: 'backend_rejected', needs_more_information: 'backend_needs_information', duplicate: 'backend_duplicate',
-};
+// ---- Community (public, privacy-filtered)
+export const submitReport = (body, idempotencyKey) => request('/reports', { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } });
+export const listReports = (params = {}) => request(`/reports?${qs({ page_size: 50, sort: 'newest', ...params })}`);
+export const getReport = (id) => request(`/reports/${encodeURIComponent(id)}`);
+export const getReportHistory = (id) => request(`/reports/${encodeURIComponent(id)}/history`);
+export const getMapFeatures = (bounds, layer, limit = 500) => request(`/map/features?${qs({ ...bounds, layer, limit })}`);
+export const getRainSeries = (lat, lon) => request(`/environmental-data/series?${qs({ variable: 'precipitation', observation_type: 'forecast', latitude: lat, longitude: lon, since: new Date(Date.now() - 3600e3).toISOString(), page_size: 72 })}`);
+export const getSources = () => request('/sources');
+export const getActiveAlerts = () => request('/alerts/active');
 
-function toTimelineEvent(row) {
-  const time = parseUtc(row.created_at).toLocaleString();
-  if (row.dimension === 'verification') return { status: verificationKeys[row.new_status] ?? row.new_status, label: row.new_status, time };
-  if (row.dimension === 'operational') return { status: `operational_${row.new_status}`, label: `Response status: ${operationalLabels[row.new_status] ?? row.new_status}`, time };
-  return { status: 'backend_received', label: 'Received by platform', time };
+// ---- Authority (signed in)
+export async function signIn(email, password) {
+  const result = await request('/auth/login', { method: 'POST', body: { email, password } });
+  setSession({ token: result.data.token, expires_at: result.data.expires_at, user: result.data.user });
+  return result.data.user;
 }
-
-/** Fetches the server's current state and full status history for one report. */
-export async function getReportWithHistory(reportId) {
-  const id = encodeURIComponent(reportId);
-  const [detail, history] = await Promise.all([request(`${API_BASE}/reports/${id}`), request(`${API_BASE}/reports/${id}/history`)]);
-  const report = toCommunityReport(detail.data);
-  const checkedAt = new Date();
-  return { ...report, timeline: history.data.map(toTimelineEvent), updated: `Checked with server · ${checkedAt.toLocaleString()}`, checkedAt: checkedAt.toISOString() };
-}
-
-export async function getApiHealth() {
-  return request(`${HEALTH_BASE}/health/ready`, { timeoutMs: 5000 });
-}
-
-export async function getReports({ page = 1, pageSize = 100, area } = {}) {
-  const params = new URLSearchParams({ page: String(page), page_size: String(pageSize), sort: 'newest' });
-  if (area) params.set('area', area);
-  const result = await request(`${API_BASE}/reports?${params}`);
-  return { reports: result.data.map(toCommunityReport), pagination: result.pagination };
-}
-
-export async function submitReport(report, idempotencyKey, selectedAreaLabel) {
-  const precisionMap = { approximate: 'area_label', manual: 'manual', map: 'map_pin', unknown: 'unknown' };
-  const body = {
-    category: report.category,
-    description: report.description === 'No description added.' ? '' : report.description,
-    location_name: report.locationPrecision === 'unknown' ? null : report.location,
-    location_precision: precisionMap[report.locationPrecision] || 'unknown',
-    location_source: report.locationPrecision === 'manual' ? 'manual' : report.locationPrecision === 'map' ? 'map_pin' : 'unknown',
-    district: selectedAreaLabel?.split(',')[0]?.trim() || null,
-    state_or_region: selectedAreaLabel?.split(',')[1]?.trim() || null,
-    country_code: /\bNepal\b/i.test(report.location) ? 'NP' : 'IN',
-  };
-  const result = await request(`${API_BASE}/reports`, { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } });
-  return { report: toCommunityReport(result.data), receipt: result.receipt };
-}
-
-export async function getMapFeatures(bounds, layer, limit = 500) {
-  const params = new URLSearchParams({ ...bounds, layer, limit: String(limit) });
-  return request(`${API_BASE}/map/features?${params}`);
-}
-
-export async function getForecast(bounds, pageSize = 200) {
-  const params = new URLSearchParams({
-    observation_type: 'forecast',
-    variable: 'precipitation',
-    page: '1',
-    page_size: String(pageSize),
-    ...bounds,
-  });
-  return request(`${API_BASE}/environmental-data?${params}`);
-}
+export const signOut = () => setSession(null);
+export const opsOverview = () => request('/authority/overview', { auth: true });
+export const opsReports = (params = {}) => request(`/authority/reports?${qs({ page_size: 100, ...params })}`, { auth: true });
+export const opsReport = (id) => request(`/authority/reports/${encodeURIComponent(id)}`, { auth: true });
+export const opsVerify = (id, body) => request(`/reports/${encodeURIComponent(id)}/verification`, { method: 'POST', body, auth: true });
+export const opsSetOperational = (id, new_status, reason) => request(`/reports/${encodeURIComponent(id)}/status`, { method: 'POST', body: { dimension: 'operational', new_status, reason }, auth: true });
+export const opsAssign = (id, team, note) => request(`/authority/incidents/${encodeURIComponent(id)}/assign`, { method: 'POST', body: { team, note }, auth: true });
+export const opsNote = (id, body) => request(`/authority/incidents/${encodeURIComponent(id)}/notes`, { method: 'POST', body: { body }, auth: true });
+export const opsAudit = (limit = 100) => request(`/authority/audit?limit=${limit}`, { auth: true });
+export const opsSourceRuns = (id) => request(`/sources/${encodeURIComponent(id)}/runs?limit=20`, { auth: true });
+export const opsIngest = (id, latitude, longitude) => request(`/sources/${encodeURIComponent(id)}/ingest`, { method: 'POST', body: { latitude, longitude }, auth: true, timeoutMs: 45000 });

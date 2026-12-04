@@ -1,11 +1,20 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import 'ux4g-web-components/styles.css';
-import 'ux4g-web-components/design-system';
+import '@fontsource-variable/inter';
+import './design/tokens.css';
+import './design/base.css';
+import './design/components.css';
+import './design/layout.css';
+import { PrefsProvider } from './shared/prefs.jsx';
+import { ToastProvider } from './design/ui.jsx';
 import App from './app/App.jsx';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <PrefsProvider><ToastProvider><App /></ToastProvider></PrefsProvider>
   </React.StrictMode>,
 );
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

@@ -26,14 +26,14 @@ def source_health(db: Session=Depends(get_db)):
 
 
 @router.get("/{source_id}/runs")
-def source_runs(source_id: UUID,limit: int=50,db: Session=Depends(get_db),_actor: str=Depends(require_authority)):
+def source_runs(source_id: UUID,limit: int=50,db: Session=Depends(get_db),_actor=Depends(require_authority)):
     if not db.get(DataSource,source_id):raise HTTPException(404,detail={"code":"source_not_found","message":"Data source not found."})
     rows=db.query(IngestionRun).filter_by(source_id=source_id).order_by(IngestionRun.started_at.desc()).limit(min(max(limit,1),200)).all()
     return {"data":[{"id":str(r.id),"status":r.status,"started_at":r.started_at.isoformat(),"finished_at":r.finished_at.isoformat() if r.finished_at else None,"records_fetched":r.records_fetched,"records_accepted":r.records_accepted,"records_rejected":r.records_rejected,"records_inserted":r.records_inserted,"records_updated":r.records_updated,"error_details":r.error_details,"retry_count":r.retry_count,"response_metadata":r.response_metadata,"processing_version":r.processing_version} for r in rows]}
 
 
 @router.post("/{source_id}/ingest")
-async def trigger_ingestion(source_id: UUID,payload: IngestRequest,db: Session=Depends(get_db),_actor: str=Depends(require_authority)):
+async def trigger_ingestion(source_id: UUID,payload: IngestRequest,db: Session=Depends(get_db),_actor=Depends(require_authority)):
     source=db.get(DataSource,source_id)
     if not source:raise HTTPException(404,detail={"code":"source_not_found","message":"Data source not found."})
     if source.slug!="open-meteo-forecast":raise HTTPException(409,detail={"code":"adapter_unavailable","message":"No ingestion adapter is registered for this source."})

@@ -1,79 +1,63 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Icon, SectionTitle, Text } from '../../shared/components/Ui.jsx';
-import { checklistItems, demoContacts, guidanceSources, safetyGuides } from '../data/mockData.js';
-import { loadChecklist, loadSavedGuides, saveChecklist, saveSavedGuides } from '../state/reportStore.js';
+import { ExternalLink, ShieldCheck, Users } from 'lucide-react';
+import { Badge, Card, Field, Progress, Segmented, Tabs } from '../../design/ui.jsx';
+import { CONTENT_STATUS, HAZARDS, KIT, OFFICIAL_LINKS } from '../content/guidance.js';
+import { PageHead } from '../components/parts.jsx';
+
+const KEY = 'jaldrishti.prepare.v2';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } };
 
 export default function PreparePage() {
   const [hazard, setHazard] = useState('flood');
-  const [phase, setPhase] = useState('before');
-  const [checked, setChecked] = useState(loadChecklist);
-  const [savedGuides, setSavedGuides] = useState(loadSavedGuides);
-  const guide = safetyGuides[hazard];
-  const completedCount = checklistItems.filter((item) => checked[item.id]).length;
+  const [phase, setPhase] = useState('during');
+  const [saved, setSaved] = useState(load);
+  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* optional */ } }, [saved]);
+  const kit = saved.kit ?? {};
+  const plan = saved.plan ?? {};
+  const done = KIT.filter((k) => kit[k.id]).length;
+  const h = HAZARDS.find((x) => x.id === hazard);
+  const groups = [...new Set(KIT.map((k) => k.group))];
 
-  useEffect(() => { saveChecklist(checked); }, [checked]);
+  return <div className="stack gap-6" style={{ maxWidth: 920 }}>
+    <PageHead eyebrow="Prepare" title="Stay ready">Practical steps for floods, flash floods and landslides. Saved on this device and available offline.</PageHead>
 
-  function selectHazard(value) {
-    setHazard(value);
-    setPhase('before');
-  }
+    <Card>
+      <div className="card-body stack gap-5">
+        <Tabs label="Hazard" value={hazard} onChange={setHazard} tabs={HAZARDS.map((x) => ({ value: x.id, label: x.label, icon: x.icon }))} />
+        <Segmented block label="Phase" value={phase} onChange={setPhase} options={[{ value: 'before', label: 'Before' }, { value: 'during', label: 'During' }, { value: 'after', label: 'After' }]} />
+        <ol className="stack gap-3" style={{ listStyle: 'none', padding: 0 }}>
+          {h.phases[phase].map((tip, i) => <li key={tip} className="row gap-3" style={{ alignItems: 'flex-start' }}>
+            <span className="avatar-icon sm tone-brand t-strong" aria-hidden="true">{i + 1}</span><span style={{ paddingTop: 5 }}>{tip}</span>
+          </li>)}
+        </ol>
+        <p className="t-xs t-muted">{CONTENT_STATUS}. Always follow instructions from local authorities.</p>
+      </div>
+    </Card>
 
-  function toggleSavedGuide() {
-    const exists = savedGuides.some((item) => item.hazard === hazard);
-    const next = exists ? savedGuides.filter((item) => item.hazard !== hazard) : [...savedGuides, { hazard, savedAt: new Date().toLocaleString() }];
-    setSavedGuides(next);
-    saveSavedGuides(next);
-  }
-
-  return <div className="page-content prepare-page ux4g-grid ux4g-gap-l">
-    <SectionTitle eyebrow="Safety & preparedness" title="A little preparation helps" description="Use this as a starting point. Always follow current local authority instructions." />
-    <Alert tone="warning" icon="campaign"><Text scale="body-s">No live warnings or local emergency contacts are connected. This guidance does not replace official instructions.</Text></Alert>
-
-    <div className="ux4g-tab ux4g-tab-underline ux4g-tab-m" aria-label="Choose a safety guide">
-      <ul className="ux4g-tab-list ux4g-flex-wrap" role="tablist" aria-label="Choose a safety guide">
-        {Object.entries(safetyGuides).map(([key, item]) => <li key={key} role="tab" tabIndex={hazard === key ? 0 : -1} aria-selected={hazard === key} className={`ux4g-tab-item ${hazard === key ? 'is-active' : ''}`} onClick={() => selectHazard(key)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectHazard(key); } }}>{item.label}</li>)}
-      </ul>
+    <div className="grid" style={{ '--min': '320px', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))' }}>
+      <Card>
+        <div className="card-header"><div className="stack gap-1"><h2 className="card-title">Emergency kit</h2><span className="t-sm t-muted">{done} of {KIT.length} ready</span></div>{done === KIT.length && <Badge tone="success" icon={ShieldCheck}>Complete</Badge>}</div>
+        <div className="card-body stack gap-4">
+          <Progress value={(done / KIT.length) * 100} label="Emergency kit progress" />
+          {groups.map((g) => <fieldset key={g} style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="t-eyebrow" style={{ marginBottom: 4 }}>{g}</legend>
+            {KIT.filter((k) => k.group === g).map((k) => <label key={k.id} className="check"><input type="checkbox" checked={Boolean(kit[k.id])} onChange={(e) => setSaved((s) => ({ ...s, kit: { ...kit, [k.id]: e.target.checked } }))} /><span className="check-label">{k.label}</span></label>)}
+          </fieldset>)}
+        </div>
+      </Card>
+      <div className="stack gap-5">
+        <Card>
+          <div className="card-header"><div className="stack gap-1"><h2 className="card-title row gap-2"><Users size={18} aria-hidden="true" />Family plan</h2><span className="t-sm t-muted">Stays on this phone only.</span></div></div>
+          <div className="card-body stack gap-4">
+            {[['meeting', 'Meeting place', 'e.g. Government school on the hill'], ['contact', 'Out-of-area contact', 'Name and number of a relative elsewhere'], ['route', 'Route to higher ground', 'e.g. Temple road, avoid the river path'], ['needs', 'Special needs', 'Medicines, mobility, infants, pets']].map(([id, label, ph]) => <Field key={id} label={label}>
+              <input className="input" value={plan[id] ?? ''} placeholder={ph} onChange={(e) => setSaved((s) => ({ ...s, plan: { ...plan, [id]: e.target.value } }))} />
+            </Field>)}
+          </div>
+        </Card>
+        <Card pad><div className="stack gap-3"><h2 className="card-title">Official sources</h2>
+          {OFFICIAL_LINKS.map((l) => <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="row between t-sm" style={{ textDecoration: 'none' }}>{l.label}<ExternalLink size={15} aria-hidden="true" /></a>)}
+        </div></Card>
+      </div>
     </div>
-
-    <div className="safety-phase-tabs ux4g-tab ux4g-tab-underline ux4g-tab-m" aria-label="Choose when the safety guidance applies">
-      <ul className="ux4g-tab-list ux4g-flex-wrap" role="tablist" aria-label="Guidance phase">
-        {['before', 'during', 'after'].map((item) => <li key={item} role="tab" tabIndex={phase === item ? 0 : -1} aria-selected={phase === item} className={`ux4g-tab-item ${phase === item ? 'is-active' : ''}`} onClick={() => setPhase(item)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPhase(item); } }}>{item[0].toUpperCase() + item.slice(1)}</li>)}
-      </ul>
-    </div>
-
-    <Card className="guidance-card"><div className="ux4g-card-body ux4g-grid ux4g-gap-m">
-      <div className="section-heading-row"><div><Text as="h2" scale="heading-s" strong>{guide.label}: {phase}</Text><Text scale="body-xs">General guidance · check official local sources</Text></div><Button variant="outline" size="m" icon={savedGuides.some((item) => item.hazard === hazard) ? 'bookmark' : 'bookmark_add'} onClick={toggleSavedGuide}>{savedGuides.some((item) => item.hazard === hazard) ? 'Saved' : 'Save guide'}</Button></div>
-      <ul className="guidance-list">{guide[phase].map((item) => <li key={item}><Icon>check_circle</Icon><Text scale="body-m">{item}</Text></li>)}</ul>
-    </div></Card>
-
-    <section className="checklist-section" aria-labelledby="checklist-title">
-      <div className="section-heading-row"><div><Text as="h2" scale="heading-s" strong id="checklist-title">Preparedness checklist</Text><Text scale="body-xs">Your selections save in this browser only.</Text></div><span className="checklist-progress"><Text as="span" scale="label-s">{completedCount} of {checklistItems.length} done</Text></span></div>
-      <div className="checklist-items">{checklistItems.map((item) => <label key={item.id} className="ux4g-checkbox ux4g-checkbox-m checklist-item">
-        <input className="ux4g-checkbox-input" type="checkbox" checked={Boolean(checked[item.id])} onChange={(event) => setChecked((current) => ({ ...current, [item.id]: event.target.checked }))} />
-        <span className="ux4g-checkbox-control ux4g-border-neutral-strong"><span className="ux4g-checkmark" /></span><span className="ux4g-checkbox-content ux4g-d-flex ux4g-ai-center"><Text as="span" scale="body-s">{item.label}</Text></span>
-      </label>)}</div>
-    </section>
-
-    <section className="contacts-section" aria-labelledby="contacts-title">
-      <Text as="h2" scale="heading-s" strong id="contacts-title">Emergency contacts</Text>
-      <Alert tone="info" icon="info"><Text scale="body-s">These are placeholders, not verified phone numbers. Check your local district emergency directory before relying on any contact.</Text></Alert>
-      <div className="contact-accordion-list">{demoContacts.map((contact) => <ContactAccordion key={contact.name} contact={contact} />)}</div>
-    </section>
-
-    <section className="official-sources" aria-labelledby="sources-title">
-      <Text as="h2" scale="heading-s" strong id="sources-title">Official reference links</Text>
-      <ul>{guidanceSources.map((source) => <li key={source.url}><a className="ux4g-text-link-m" href={source.url} target="_blank" rel="noreferrer">{source.label}<Icon>open_in_new</Icon></a></li>)}</ul>
-      <Text scale="label-s">Guidance adapted from public NDRF/NDMA material. Review locally before deployment.</Text>
-    </section>
   </div>;
-}
-
-function ContactAccordion({ contact }) {
-  const [open, setOpen] = useState(false);
-  return <section className="ux4g-accordion ux4g-accordion-arrow-right ux4g-accordion-bordered contact-accordion">
-    <div className="ux4g-accordion__item">
-      <button className="ux4g-accordion__header" type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>{contact.name}</button>
-      {open && <div className="ux4g-accordion__body ux4g-grid ux4g-gap-s"><Text scale="body-s">{contact.detail}</Text><Text scale="label-s" className="contact-placeholder-note">{contact.note}</Text></div>}
-    </div>
-  </section>;
 }

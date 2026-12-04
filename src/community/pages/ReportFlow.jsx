@@ -1,165 +1,177 @@
-import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Field, Icon, SectionTitle, Text } from '../../shared/components/Ui.jsx';
-import { incidentCategories } from '../data/mockData.js';
+import React, { Suspense, lazy, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, CloudOff, Crosshair, ListChecks, LocateFixed, MapPin, MousePointerClick, PencilLine, Send, TriangleAlert } from 'lucide-react';
+import { Badge, Button, Callout, Card, Field, Segmented } from '../../design/ui.jsx';
+import { CATEGORIES, SEVERITY, categoryOf } from '../../shared/domain.js';
+import { enqueue, flushOutbox } from '../../shared/offline/store.js';
+import { usePrefs } from '../../shared/prefs.jsx';
+import { navigate } from '../../shared/router.js';
+import { PageHead } from '../components/parts.jsx';
 
-export default function ReportFlow({ onSubmit, locationLabel, initialLocation = '', dataMode = 'demo' }) {
-  const [step, setStep] = useState('report');
+const MapView = lazy(() => import('../../shared/map/MapView.jsx'));
+const STEPS = ['What', 'Where', 'Check & send'];
+
+export default function ReportFlow({ region }) {
+  const { resolvedTheme } = usePrefs();
+  const [step, setStep] = useState(0);
   const [category, setCategory] = useState('');
-  const [reportLocation, setReportLocation] = useState(initialLocation);
-  const [locationChoice, setLocationChoice] = useState(initialLocation ? 'map' : '');
+  const [severity, setSeverity] = useState('unknown');
+  const [method, setMethod] = useState('');
+  const [coords, setCoords] = useState(null); // { lat, lon, accuracy }
+  const [place, setPlace] = useState('');
   const [description, setDescription] = useState('');
-  const [photoName, setPhotoName] = useState('');
-  const [error, setError] = useState('');
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [photoInputKey, setPhotoInputKey] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [when, setWhen] = useState('now');
+  const [observedAt, setObservedAt] = useState('');
+  const [gps, setGps] = useState({ state: 'idle' });
+  const [errors, setErrors] = useState({});
+  const [result, setResult] = useState(null);
+  const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    if (initialLocation) {
-      setReportLocation(initialLocation);
-      setLocationChoice('map');
+  function locate() {
+    setMethod('gps');
+    if (!navigator.geolocation) { setGps({ state: 'error', message: 'This device does not support location. Pick a point on the map instead.' }); return; }
+    setGps({ state: 'locating' });
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setCoords({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) }); setGps({ state: 'ok' }); setErrors({}); },
+      (e) => setGps({ state: 'error', message: e.code === 1 ? 'Location permission was declined. You can pick the spot on the map or type a place name.' : 'Your location could not be found. Try the map or type a place name.' }),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+    );
+  }
+
+  function next() {
+    const e = {};
+    if (step === 0 && !category) e.category = 'Choose what you are seeing.';
+    if (step === 1) {
+      if (!method) e.location = 'Choose how to share the location.';
+      else if ((method === 'gps' || method === 'map') && !coords) e.location = method === 'gps' ? 'Waiting for your location — or choose another option.' : 'Tap the map to drop a pin where you saw it.';
+      else if (method === 'place' && place.trim().length < 3) e.location = 'Type a nearby village, road, bridge or landmark.';
     }
-  }, [initialLocation]);
-
-  const chosenCategory = incidentCategories.find((item) => item.value === category);
-  const locationLabelForReview = locationChoice === 'unknown'
-    ? 'Location not specified'
-    : locationChoice === 'approximate'
-      ? `${reportLocation} · approximate selected area`
-      : reportLocation;
-
-  function chooseApproximateArea() {
-    setReportLocation(locationLabel);
-    setLocationChoice('approximate');
-    setError('');
+    if (step === 2 && when === 'earlier' && !observedAt) e.when = 'Choose when you saw it.';
+    setErrors(e);
+    if (Object.keys(e).length) return false;
+    return true;
   }
 
-  function chooseUnknownLocation() {
-    setReportLocation('Location not specified');
-    setLocationChoice('unknown');
-    setError('');
+  async function send() {
+    if (!next()) return;
+    setSending(true);
+    const body = {
+      category, description: description.trim(), reporter_severity: severity,
+      location_name: method === 'area' ? `${region.label}, ${region.region}` : place.trim() || null,
+      location_precision: method === 'gps' ? 'gps' : method === 'map' ? 'map_pin' : method === 'place' ? 'manual' : 'area_label',
+      location_source: method === 'gps' ? 'gps' : method === 'map' ? 'map_pin' : method === 'place' ? 'manual' : 'unknown',
+      latitude: coords && (method === 'gps' || method === 'map') ? Number(coords.lat.toFixed(6)) : null,
+      longitude: coords && (method === 'gps' || method === 'map') ? Number(coords.lon.toFixed(6)) : null,
+      location_accuracy_meters: method === 'gps' ? coords?.accuracy ?? null : null,
+      district: region.label, state_or_region: region.region, country_code: region.country,
+      observed_at: when === 'earlier' && observedAt ? new Date(observedAt).toISOString() : new Date().toISOString(),
+    };
+    if (!body.location_name && body.latitude != null) body.location_name = `Pinned near ${region.label}`;
+    const item = enqueue(body, { category, location_name: body.location_name });
+    const { sent } = await flushOutbox();
+    const received = sent.find((r) => r);
+    setResult(received ? { state: 'received', report: received } : { state: 'queued', key: item.key });
+    setSending(false);
   }
 
-  function updateManualLocation(value) {
-    setReportLocation(value);
-    setLocationChoice(value.trim() ? 'manual' : '');
-    setError('');
-  }
+  if (result) return <Success result={result} />;
+  const c = categoryOf(category);
 
-  function reviewReport(event) {
-    event.preventDefault();
-    if (!category) { setError('Choose the closest incident type to continue.'); return; }
-    if (!locationChoice || (locationChoice !== 'unknown' && !reportLocation.trim())) {
-      setError('Choose the selected area, enter a nearby place, or mark the location as unknown.');
-      return;
-    }
-    setError('');
-    setStep('review');
-  }
+  return <div className="stack gap-6" style={{ maxWidth: 860 }}>
+    <PageHead eyebrow="New report" title={['What are you seeing?', 'Where is it?', 'Check and send'][step]}>
+      {['Pick the closest match. You can add details later.', 'An accurate location helps reviewers confirm the report quickly.', 'Reports are reviewed by authorities. They are not rescue requests.'][step]}
+    </PageHead>
+    <ol className="steps" aria-label="Progress">{STEPS.map((s, i) => <li key={s} className="step" data-state={i < step ? 'done' : i === step ? 'current' : 'todo'} aria-current={i === step ? 'step' : undefined}>{i + 1}. {s}</li>)}</ol>
 
-  async function saveReport() {
-    setSubmitting(true);
-    setError('');
-    const now = new Date();
-    const time = now.toLocaleString();
-    try {
-      await onSubmit({
-        id: `local-${now.getTime()}-${Math.random().toString(16).slice(2, 8)}`,
-        category,
-        location: locationLabelForReview,
-        locationPrecision: locationChoice,
-        description: description.trim() || 'No description added.',
-        photoName,
-        status: 'saved_local',
-        isLocal: true,
-        source: 'Saved on this device · demo',
-        updated: `Saved · ${time}`,
-        createdAt: now.toISOString(),
-        timeline: [{ status: 'saved_local', label: 'Saved on this device · demo', time }],
-      });
-    } catch (failure) {
-      setError(failure.message || 'The report could not be saved. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return <div className="page-content report-flow-page ux4g-grid ux4g-gap-l">
-    <SectionTitle eyebrow="Community report" title={step === 'report' ? 'Report what you see' : 'Check before saving'} description={step === 'report' ? 'Choose an incident and where you saw it. Details are optional.' : 'This prototype keeps the report in this browser. It does not send it to responders.'} />
-
-    <div className="ux4g-stepper ux4g-stepper-horizontal ux4g-stepper-left" aria-label={step === 'report' ? 'Step 1 of 2: report' : 'Step 2 of 2: review'}>
-      <div className={`ux4g-stepper-step ${step === 'report' ? 'active' : 'completed'}`}>
-        <div className="ux4g-stepper-head"><span className="ux4g-stepper-head-icon ux4g-bg-primary-soft ux4g-text-primary">1</span><span className="ux4g-label-m-default">Report basics</span></div>
+    {step === 0 && <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack gap-5">
+      <legend className="sr-only">Incident type</legend>
+      <div className="choice-grid">{CATEGORIES.map((item) => <label key={item.value} className="choice">
+        <input type="radio" name="category" value={item.value} checked={category === item.value} onChange={() => { setCategory(item.value); setErrors({}); }} />
+        <span className="choice-icon"><item.icon aria-hidden="true" /></span>
+        <span className="stack gap-1"><span className="choice-label">{item.label}</span><span className="t-xs t-muted">{item.hint}</span></span>
+        <span className="choice-check" aria-hidden="true"><Check /></span>
+      </label>)}</div>
+      {errors.category && <span className="field-error" role="alert">{errors.category}</span>}
+      <div className="stack gap-2">
+        <span className="field-label" id="sev-label">How serious does it look? <span className="t-muted" style={{ fontWeight: 400 }}>· optional</span></span>
+        <Segmented label="How serious does it look" value={severity} onChange={setSeverity} options={SEVERITY.map((s) => ({ value: s.value, label: s.label }))} />
+        <span className="field-hint">Your impression only. Reviewers make the assessment.</span>
       </div>
-      <div className={`ux4g-stepper-step ${step === 'review' ? 'active' : ''}`} aria-current={step === 'review' ? 'step' : undefined}>
-        <div className="ux4g-stepper-head"><span className="ux4g-stepper-head-icon ux4g-bg-neutral-soft ux4g-text-neutral-secondary">2</span><span className="ux4g-label-m-default">Review</span></div>
+    </fieldset>}
+
+    {step === 1 && <div className="stack gap-5">
+      <div className="loc-options" role="radiogroup" aria-label="How to share the location">
+        {[
+          { id: 'gps', icon: LocateFixed, title: 'Use my location', sub: 'Most accurate. Uses your phone’s GPS.', action: locate },
+          { id: 'map', icon: MousePointerClick, title: 'Pick on the map', sub: 'Tap where you saw it.', action: () => { setMethod('map'); setCoords(null); } },
+          { id: 'place', icon: PencilLine, title: 'Type a place', sub: 'Village, road, bridge or landmark.', action: () => { setMethod('place'); setCoords(null); } },
+        ].map((o) => <button key={o.id} type="button" role="radio" aria-checked={method === o.id} className="choice" style={{ minHeight: 0 }} onClick={o.action}>
+          <span className="choice-icon" style={method === o.id ? { background: 'var(--accent)', color: '#fff' } : undefined}><o.icon aria-hidden="true" /></span>
+          <span className="stack gap-1"><span className="choice-label">{o.title}</span><span className="t-xs t-muted">{o.sub}</span></span>
+        </button>)}
       </div>
-    </div>
-
-    <div className="ux4g-bg-neutral-soft ux4g-radius-m ux4g-p-m ux4g-d-flex ux4g-ai-start ux4g-gap-s" role="note"><Icon className="ux4g-text-primary">info</Icon><Text scale="body-s">This is a community observation, not a rescue request. {dataMode === 'backend' ? 'Submitting sends the report to the JALDRISHTI API. Receipt does not mean it is verified or that responders are notified.' : 'Reports in this prototype are stored in this browser only; no authority receives them.'}</Text></div>
-
-    {step === 'report' ? <form className="report-quick-form ux4g-grid ux4g-gap-l" onSubmit={reviewReport} noValidate>
-      <fieldset className="category-fieldset" aria-describedby={error ? 'report-form-error' : undefined}>
-        <legend><Text as="span" scale="heading-s" strong>What are you seeing?</Text></legend>
-        <Text scale="body-s">Flood and flash-flood observations are the focus. Related road or slope hazards can also be reported.</Text>
-        <div className="category-grid">
-          {incidentCategories.map((item) => <label className={`incident-choice ux4g-d-flex ux4g-ai-center ux4g-gap-s ux4g-b-1 ux4g-border-neutral-strong ux4g-radius-m ux4g-p-m ${category === item.value ? 'is-selected ux4g-border-primary ux4g-bg-primary-soft' : 'ux4g-bg-neutral-elevated'}`} key={item.value}>
-            {/* ux4g-radio wraps only the control: the UX4G runtime cancels clicks elsewhere inside .ux4g-radio, which made the tile text unclickable. */}
-            <span className="ux4g-radio ux4g-radio-m">
-              <input className="ux4g-radio-input" type="radio" name="incident-category" value={item.value} checked={category === item.value} onChange={() => { setCategory(item.value); setError(''); }} />
-              <span className="ux4g-radio-control ux4g-border-neutral-strong"><span className="ux4g-radiomark" /></span>
-            </span>
-            <span className="ux4g-d-flex ux4g-ai-center ux4g-gap-s"><Icon>{item.icon}</Icon><Text as="span" scale="label-m" strong={category === item.value}>{item.label}</Text></span>
-          </label>)}
-        </div>
-      </fieldset>
-
-      <section className="report-location-section ux4g-grid ux4g-gap-s" aria-labelledby="report-location-heading">
-        <div className="ux4g-grid ux4g-gap-xs"><Text as="h2" scale="heading-s" strong id="report-location-heading">Where did you see it?</Text><Text scale="body-s">Use a nearby public place. You can continue if you are unsure.</Text></div>
-        <div className="location-suggestions">
-          <Button variant={locationChoice === 'approximate' ? 'primary' : 'outline'} size="m" type="button" icon="location_on" onClick={chooseApproximateArea}>Use selected area · approximate</Button>
-          <Button variant={locationChoice === 'unknown' ? 'primary' : 'quiet'} size="m" type="button" icon="help_outline" onClick={chooseUnknownLocation}>Location not sure</Button>
-        </div>
-        <Field id="incident-location" label="Or enter a nearby place" hint="GPS is not connected. Do not include a private home address.">
-          <div className="ux4g-input-container ux4g-input-m ux4g-input-default ux4g-border-neutral-strong ux4g-w-100"><Icon>search</Icon><input id="incident-location" type="search" value={locationChoice === 'unknown' ? '' : reportLocation} onChange={(event) => updateManualLocation(event.target.value)} placeholder="Village, bridge, road, or landmark" autoComplete="off" /></div>
-        </Field>
-        {locationChoice === 'map' && <Text scale="label-s" role="status"><Icon>place</Icon>Map marker selected · {reportLocation}</Text>}
-        {locationChoice === 'unknown' && <Text scale="label-s" role="status"><Icon>info</Icon>Location will be recorded as unknown.</Text>}
-      </section>
-
-      <section className="report-optional-details ux4g-accordion ux4g-accordion-arrow-right ux4g-accordion-bordered">
-        <div className="ux4g-accordion__item">
-          <button type="button" className="ux4g-accordion__header" aria-expanded={detailsOpen} aria-controls="optional-report-details" onClick={() => setDetailsOpen((open) => !open)}>
-            <span className="ux4g-grid ux4g-gap-xs"><Text as="span" scale="label-l" strong>Add details (optional)</Text><Text as="span" scale="body-xs">A short note or photo can add context.</Text></span>
-          </button>
-          {detailsOpen && <div className="ux4g-accordion__body ux4g-grid ux4g-gap-m" id="optional-report-details">
-            <Field id="incident-description" label="Short description" hint="Avoid personal or identifying details.">
-              <div className="ux4g-textarea ux4g-border-neutral-strong ux4g-w-100"><textarea id="incident-description" className="ux4g-textarea-input" rows="3" maxLength={280} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What else should your community know?" /><span className="ux4g-textarea-counter">{description.length} / 280</span></div>
-            </Field>
-            <Field id="incident-photo" label="Photo (optional)" hint={dataMode === 'backend' ? 'Secure media upload is not enabled; no photo will be sent.' : 'The selected filename stays in this browser; the photo is not uploaded.'}>
-              <div className={`ux4g-upload ux4g-border-neutral-strong ${photoName ? 'ux4g-upload-state-uploaded' : 'ux4g-upload-state-default'}`}>
-                <input key={photoInputKey} id="incident-photo" type="file" accept="image/*" disabled={dataMode === 'backend'} onChange={(event) => setPhotoName(event.target.files?.[0]?.name ?? '')} aria-label="Choose a photo" />
-                <span>{photoName ? `Selected for this session: ${photoName}` : 'Choose a photo from this device'}</span>
-              </div>
-              {photoName && <Button variant="quiet" size="m" icon="close" type="button" onClick={() => { setPhotoName(''); setPhotoInputKey((key) => key + 1); }}>Remove photo</Button>}
-            </Field>
-            <Text scale="body-xs">Voice reporting is planned but not connected in this prototype.</Text>
-          </div>}
-        </div>
-      </section>
-
-      {error && <Alert tone="error" icon="error" id="report-form-error">{error}</Alert>}
-      <div className="form-actions"><Button type="submit" size="m" icon="arrow_forward">Review report</Button></div>
-    </form> : <div className="report-review-layout ux4g-grid ux4g-gap-m">
-      <Card className="report-review-card"><div className="ux4g-card-body ux4g-grid ux4g-gap-m">
-        <div className="review-field"><Text as="span" scale="label-s">Incident type</Text><Text scale="body-m" strong>{chosenCategory?.label}</Text></div>
-        <div className="review-field"><Text as="span" scale="label-s">Location</Text><Text scale="body-m">{locationLabelForReview}</Text></div>
-        <div className="review-field"><Text as="span" scale="label-s">Description</Text><Text scale="body-m">{description.trim() || 'No description added.'}</Text></div>
-        <div className="review-field"><Text as="span" scale="label-s">Photo</Text><Text scale="body-m">{photoName || 'No photo attached'}</Text></div>
-      </div></Card>
-      <Alert tone={dataMode === 'backend' ? 'info' : 'warning'} icon={dataMode === 'backend' ? 'cloud_upload' : 'info'}><Text scale="body-s">{dataMode === 'backend' ? 'Submitting stores this report on the JALDRISHTI server. It does not verify the incident or notify responders.' : 'Saving keeps this community observation in your browser. It does not send a rescue request or notify response teams.'}</Text></Alert>
-      {error && <Alert tone="error" icon="error" role="alert">{error}</Alert>}
-      <div className="form-actions"><Button variant="outline" size="m" icon="arrow_back" onClick={() => setStep('report')} disabled={submitting}>Edit report</Button><Button size="m" icon={submitting ? 'hourglass_empty' : dataMode === 'backend' ? 'cloud_upload' : 'save'} onClick={saveReport} disabled={submitting}>{submitting ? 'Submitting…' : dataMode === 'backend' ? 'Submit report' : 'Save on this device'}</Button></div>
+      {method === 'gps' && <Card pad>
+        {gps.state === 'locating' && <div className="row gap-3"><Crosshair className="spin" aria-hidden="true" /><span>Finding your location…</span></div>}
+        {gps.state === 'ok' && coords && <div className="stack gap-3"><div className="row gap-2"><CheckCircle2 className="t-strong" style={{ color: 'var(--success-solid)' }} aria-hidden="true" /><span className="t-strong">Location captured</span><Badge tone={coords.accuracy <= 50 ? 'success' : 'advisory'}>± {coords.accuracy} m</Badge></div>
+          <Suspense fallback={<div className="skeleton" style={{ height: 220 }} />}><MapView center={[coords.lat, coords.lon]} zoom={15} pin={[coords.lat, coords.lon]} height={220} theme={resolvedTheme} label="Your captured location" scrollWheelZoom={false} /></Suspense></div>}
+        {gps.state === 'error' && <Callout tone="warning" title="Location not available">{gps.message}</Callout>}
+      </Card>}
+      {method === 'map' && <div className="stack gap-2">
+        <Suspense fallback={<div className="skeleton" style={{ height: 360 }} />}><MapView center={region.center} zoom={region.zoom} pin={coords ? [coords.lat, coords.lon] : null} onMapClick={([lat, lon]) => { setCoords({ lat, lon }); setErrors({}); }} height={360} theme={resolvedTheme} label="Tap the map to place your report" /></Suspense>
+        <span className="t-sm t-muted row gap-2"><MapPin size={16} aria-hidden="true" />{coords ? `Pin placed at ${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}. Tap again to move it.` : 'Tap or click the map to place a pin.'}</span>
+      </div>}
+      {(method === 'place' || method === 'gps' || method === 'map') && <Field label={method === 'place' ? 'Place name' : 'Nearby landmark'} optional={method !== 'place'} hint="Use a public place. Do not enter a private home address.">
+        <input className="input" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. Karnaprayag bridge, NH-7" maxLength={200} />
+      </Field>}
+      <button type="button" className="back-link" onClick={() => { setMethod('area'); setCoords(null); setErrors({}); }} aria-pressed={method === 'area'}>
+        {method === 'area' ? <Check size={16} aria-hidden="true" /> : null}Not sure exactly? Use “somewhere in {region.label}”
+      </button>
+      {errors.location && <span className="field-error" role="alert">{errors.location}</span>}
     </div>}
+
+    {step === 2 && <div className="stack gap-5">
+      <Field label="What else should reviewers know?" optional hint="Water depth, people affected, whether it is getting worse. Avoid names and phone numbers.">
+        <textarea className="textarea" value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Water is knee-deep on the road and still rising." />
+      </Field>
+      <div className="stack gap-2">
+        <span className="field-label">When did you see it?</span>
+        <Segmented label="When did you see it" value={when} onChange={setWhen} options={[{ value: 'now', label: 'Just now' }, { value: 'earlier', label: 'Earlier' }]} />
+        {when === 'earlier' && <Field label="Date and time" error={errors.when}><input type="datetime-local" className="input" style={{ maxWidth: 280 }} value={observedAt} max={new Date().toISOString().slice(0, 16)} onChange={(e) => setObservedAt(e.target.value)} /></Field>}
+      </div>
+      <Card>
+        <div className="card-body stack gap-4">
+          <div className="row gap-3"><span className="avatar-icon tone-brand"><c.icon aria-hidden="true" /></span><div className="stack gap-1"><span className="t-eyebrow">Summary</span><span className="t-h4">{c.label}</span></div></div>
+          <dl className="kv">
+            <dt>Location</dt><dd>{method === 'area' ? `Somewhere in ${region.label}` : method === 'place' ? place : coords ? `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}${place ? ` · ${place}` : ''}` : '—'}</dd>
+            <dt>How serious</dt><dd>{SEVERITY.find((s) => s.value === severity)?.label}</dd>
+            <dt>Seen</dt><dd>{when === 'now' ? 'Just now' : observedAt ? new Date(observedAt).toLocaleString() : '—'}</dd>
+            <dt>Photo</dt><dd className="t-muted">Photo upload is not available yet</dd>
+          </dl>
+        </div>
+      </Card>
+      <Callout tone="info" title="What happens next">Your report goes to the server and gets a reference number. Authority reviewers check it, then mark it verified or not. Sending does not alert rescue services — call 112 if anyone is in danger.</Callout>
+    </div>}
+
+    <div className="flow-footer">
+      {step > 0 ? <Button icon={ArrowLeft} onClick={() => { setErrors({}); setStep(step - 1); }}>Back</Button> : <Button variant="ghost" onClick={() => navigate('')}>Cancel</Button>}
+      {step < 2 ? <Button variant="primary" iconRight={ArrowRight} onClick={() => next() && setStep(step + 1)}>Continue</Button>
+        : <Button variant="primary" icon={Send} loading={sending} onClick={send}>Send report</Button>}
+    </div>
+  </div>;
+}
+
+function Success({ result }) {
+  const received = result.state === 'received';
+  return <div className="stack gap-6" style={{ maxWidth: 560, margin: '0 auto', textAlign: 'center', alignItems: 'center', paddingTop: 'var(--s-8)' }}>
+    <span className="success-mark" style={received ? undefined : { background: 'var(--advisory-bg)', color: 'var(--advisory-text)', borderColor: 'var(--advisory-border)' }}>{received ? <CheckCircle2 aria-hidden="true" /> : <CloudOff aria-hidden="true" />}</span>
+    <div className="stack gap-3" style={{ alignItems: 'center' }}>
+      <h1 className="t-h1">{received ? 'Report received' : 'Saved — waiting to send'}</h1>
+      <p className="t-secondary">{received ? 'The server stored your report. Reviewers will check it. This is not yet verification, and responders have not been notified.' : 'The server could not be reached. Your report is saved on this device and will send automatically when the connection returns. It is not received yet.'}</p>
+    </div>
+    {received && <div className="stack gap-2" style={{ alignItems: 'center' }}><span className="t-eyebrow">Reference number</span><span className="ref-code">{result.report.report_number}</span></div>}
+    <div className="row-wrap gap-3" style={{ justifyContent: 'center' }}>
+      {received ? <Button variant="primary" icon={Clock3} onClick={() => navigate(`reports/${result.report.id}`)}>Track this report</Button> : <Button variant="primary" icon={ListChecks} onClick={() => navigate('mine')}>See waiting reports</Button>}
+      <Button onClick={() => navigate('')}>Back to home</Button>
+    </div>
+    {!received && <Callout tone="warning" icon={TriangleAlert}>If anyone is in danger, call 112 (India) or 100 (Nepal) now.</Callout>}
   </div>;
 }
