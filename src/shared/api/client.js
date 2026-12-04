@@ -51,6 +51,8 @@ export const getSources = () => request('/sources');
 export const getActiveAlerts = (district) => request(`/alerts/active${district ? `?${qs({ district })}` : ''}`);
 
 // ---- Authority (signed in)
+export const getAuthConfig = () => request('/auth/config').then((r) => r.data).catch(() => ({ open_access: false }));
+
 export async function signIn(email, password) {
   const result = await request('/auth/login', { method: 'POST', body: { email, password } });
   setSession({ token: result.data.token, expires_at: result.data.expires_at, user: result.data.user });

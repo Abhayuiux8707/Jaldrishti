@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { LogoMark } from '../design/Logo.jsx';
 import { ClipboardList, Database, Megaphone, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, ScrollText, Sun, Workflow } from 'lucide-react';
 import { Button, Callout, Field, IconButton } from '../design/ui.jsx';
-import { ApiError, getSession, opsOverview, signIn, signOut } from '../shared/api/client.js';
+import { ApiError, getAuthConfig, getSession, opsOverview, signIn, signOut } from '../shared/api/client.js';
 import { navigate, openCommunity, useRoute } from '../shared/router.js';
 import { usePrefs } from '../shared/prefs.jsx';
 import { AlertBell, AlertStack, useLiveFeed } from './LiveAlerts.jsx';
@@ -32,6 +32,8 @@ function Login({ onDone }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState(true); // drop public/images/ops-login.jpg to show a photo here
+  const [open, setOpen] = useState(false); // public demo: no account needed
+  useEffect(() => { getAuthConfig().then((c) => setOpen(Boolean(c.open_access))); }, []);
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
     try { onDone(await signIn(email, password)); }
@@ -51,10 +53,11 @@ function Login({ onDone }) {
     </div>
     <div className="login-form">
       <form onSubmit={submit} className="stack gap-5" style={{ width: 'min(380px, 100%)' }}>
-        <div className="stack gap-2"><h2 className="t-h2">Sign in</h2><p className="t-secondary">Use the account issued by your administrator.</p></div>
+        <div className="stack gap-2"><h2 className="t-h2">Sign in</h2><p className="t-secondary">{open ? 'This is a public demo. No account needed: just press Sign in.' : 'Use the account issued by your administrator.'}</p></div>
+        {open && <Callout tone="advisory">Demo console. Anything you do here is labelled as "Demo visitor" and resets automatically.</Callout>}
         {error && <Callout tone="critical">{error}</Callout>}
-        <Field label="Work email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <Field label="Work email"><input className="input" type="email" autoComplete="username" required={!open} placeholder={open ? 'Optional in the demo' : undefined} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Password"><input className="input" type="password" autoComplete="current-password" required={!open} placeholder={open ? 'Optional in the demo' : undefined} value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <Button type="submit" variant="primary" size="lg" block loading={busy}>Sign in</Button>
         <button type="button" className="back-link" onClick={openCommunity}>← Open the community app</button>
       </form>

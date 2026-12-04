@@ -12,7 +12,7 @@ import os
 import secrets
 import time
 from dataclasses import dataclass
-from uuid import UUID
+from uuid import UUID, uuid5, NAMESPACE_URL
 
 from fastapi import Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
@@ -25,6 +25,20 @@ ROLES = ("reviewer", "coordinator", "admin")
 _SECRET = settings.secret_key or secrets.token_urlsafe(48)
 if not settings.secret_key:
     logger.warning("SECRET_KEY is not set; using a per-process key. Sign-ins end when the API restarts.")
+
+
+# Same ID on every server instance, so an open-demo session works wherever a request lands.
+DEMO_VISITOR_ID = uuid5(NAMESPACE_URL, "https://jaldrishti.app/demo-visitor")
+
+
+def ensure_demo_visitor(db):
+    """The shared account used when demo open access is on. Its actions are audited as "Demo visitor"."""
+    from app.models import User
+    user = db.get(User, DEMO_VISITOR_ID)
+    if not user:
+        user = User(id=DEMO_VISITOR_ID, email="visitor@demo.jaldrishti", display_name="Demo visitor", role="coordinator", organisation="Public demo", password_hash="disabled$-$-")
+        db.add(user); db.commit()
+    return user
 
 
 @dataclass(frozen=True)
@@ -96,6 +110,8 @@ def current_actor(authorization: str | None = Header(default=None), db: Session 
     if not payload:
         raise _unauthorised("Your session has expired or is invalid. Sign in again.")
     user = db.get(User, UUID(payload["sub"]))
+    if not user and settings.open_access and UUID(payload["sub"]) == DEMO_VISITOR_ID:
+        user = ensure_demo_visitor(db)
     if not user or not user.active:
         raise _unauthorised("This account is not active.")
     return Actor(id=user.id, name=user.display_name, role=user.role, kind="user")

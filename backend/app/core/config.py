@@ -22,7 +22,8 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 120
     openweather_api_key: str = ""
     trust_proxy_headers: bool = False  # behind a trusted proxy (e.g. Vercel), rate-limit by the client IP it forwards
-    help_cache_dir: str = ""  # writable folder for cached help points; defaults to backend/cache
+    help_cache_dir: str = ""
+    demo_open_access: bool = False  # demo deployments only: anyone can enter the console as "Demo visitor"; ignored in production  # writable folder for cached help points; defaults to backend/cache
 
     @field_validator("database_url")
     @classmethod
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
         return value
 
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore", case_sensitive=False)
+
+    @property
+    def open_access(self) -> bool:
+        return self.demo_open_access and self.app_env != "production"
 
     @property
     def cors_origins(self) -> list[str]:

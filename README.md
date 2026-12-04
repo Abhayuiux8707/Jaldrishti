@@ -19,7 +19,7 @@ Pilot districts: **Chamoli** (Uttarakhand) · **Dhemaji** (Assam) · **Sindhupal
 | 📱 Mobile: Community app | 🖥️ Desktop: Authority console |
 | :---: | :---: |
 | **[jaldrishti-pearl.vercel.app](https://jaldrishti-pearl.vercel.app)** | **[jaldrishti-pearl.vercel.app/ops](https://jaldrishti-pearl.vercel.app/ops/)** |
-| For citizens. Open it on your phone. | For district officials. Sign-in required. |
+| For citizens. Open it on your phone. | For district officials. Open demo: just press **Sign in**. |
 
 Both are fully responsive: the community app also works on tablets and laptops, and the console works on phones and tablets.
 
@@ -214,7 +214,7 @@ Demo controls are disabled when `APP_ENV=production`.
 | 📱 Community app | https://jaldrishti-pearl.vercel.app | Phones first; also tablets and laptops. Can be added to the home screen. |
 | 🖥️ Authority console | https://jaldrishti-pearl.vercel.app/ops/ | Desktops first; also tablets and phones. |
 
-To get a console login for the demo, ask the project owner.
+The live console is an open demo: press **Sign in** with any or no details and you enter as **Demo visitor** (set by `DEMO_OPEN_ACCESS=true`, which is ignored when `APP_ENV=production`). Everything a visitor does is labelled and resets automatically.
 
 The web app is served as static files and the API runs as one Python function ([api/index.py](api/index.py)). Vercel functions have no lasting disk, so each cold start creates a fresh SQLite database with the labelled demo data, a demo coordinator account (from the `DEMO_LOGIN_EMAIL` and `DEMO_LOGIN_PASSWORD` environment variables) and fresh Open-Meteo forecasts. Reports and alerts added during a visit last until the function goes idle. For a lasting deployment, point `DATABASE_URL` at PostgreSQL with PostGIS.
 
