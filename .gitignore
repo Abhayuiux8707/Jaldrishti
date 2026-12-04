@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+.env
+.env.local
+.env.*.local
+!.env.example
+backend/.env
+backend/.venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/*.db
+*.py[cod]
+*.db

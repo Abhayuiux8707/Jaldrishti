@@ -1,0 +1,15 @@
+from fastapi import APIRouter
+from app.api.v1.alerts import router as alerts_router
+from app.api.v1.authority import router as authority_router
+from app.api.v1.environmental import router as environmental_router
+from app.api.v1.map_data import router as map_router
+from app.api.v1.reports import router as reports_router
+from app.api.v1.sources import router as sources_router
+
+router=APIRouter(prefix="/api/v1")
+router.include_router(reports_router)
+router.include_router(alerts_router)
+router.include_router(environmental_router)
+router.include_router(sources_router)
+router.include_router(authority_router)
+router.include_router(map_router)
