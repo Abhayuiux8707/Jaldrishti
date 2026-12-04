@@ -48,7 +48,7 @@ export const getReportHistory = (id) => request(`/reports/${encodeURIComponent(i
 export const getMapFeatures = (bounds, layer, limit = 500) => request(`/map/features?${qs({ ...bounds, layer, limit })}`);
 export const getRainSeries = (lat, lon) => request(`/environmental-data/series?${qs({ variable: 'precipitation', observation_type: 'forecast', latitude: lat, longitude: lon, since: new Date(Date.now() - 3600e3).toISOString(), page_size: 72 })}`);
 export const getSources = () => request('/sources');
-export const getActiveAlerts = () => request('/alerts/active');
+export const getActiveAlerts = (district) => request(`/alerts/active${district ? `?${qs({ district })}` : ''}`);
 
 // ---- Authority (signed in)
 export async function signIn(email, password) {
@@ -89,3 +89,11 @@ export const getWeatherStatus = () => request('/weather/status', { timeoutMs: 60
 export const getCurrentWeather = (lat, lon) => request(`/weather/current?${qs({ lat, lon })}`);
 export const getOwForecast = (lat, lon, hours = 24) => request(`/weather/forecast?${qs({ lat, lon, hours })}`);
 export const weatherTileUrl = (layer) => `${API_BASE}/weather/tiles/${layer}/{z}/{x}/{y}.png`;
+
+/* District alerts issued by officials, and presenter demo-data controls. */
+export const opsAlerts = () => request('/authority/alerts', { auth: true });
+export const opsIssueAlert = (body) => request('/authority/alerts', { method: 'POST', body, auth: true });
+export const opsEndAlert = (id, reason) => request(`/authority/alerts/${encodeURIComponent(id)}/end`, { method: 'POST', body: { reason }, auth: true });
+export const opsDemoStatus = () => request('/authority/demo', { auth: true });
+export const opsDemoSeed = () => request('/authority/demo/seed', { method: 'POST', auth: true, timeoutMs: 30000 });
+export const opsDemoClear = () => request('/authority/demo/clear', { method: 'POST', auth: true, timeoutMs: 30000 });

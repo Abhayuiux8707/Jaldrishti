@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lock, Monitor, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react';
+import { Lock, Monitor, Moon, RotateCcw, ShieldCheck, Sun, Trash2 } from 'lucide-react';
 import { Button, Callout, Card, Field, Segmented, Select } from '../../design/ui.jsx';
 import { REGIONS } from '../../shared/domain.js';
 import { LANGUAGES, usePrefs } from '../../shared/prefs.jsx';
@@ -32,6 +32,11 @@ export default function SettingsPage() {
         <li>Your report list, kit checklist and family plan are stored on this device only.</li>
       </ul>
       <Button variant="ghost" icon={Trash2} onClick={() => { if (window.confirm('Remove your report list and unsent reports from this device? Reports already received stay on the server.')) clearLocalReports(); }}>Clear my reports from this device</Button>
+    </div></Card>
+    <Card><div className="card-body stack gap-3">
+      <h2 className="card-title">Presenting JALDRISHTI?</h2>
+      <p className="t-sm t-secondary">Start again as a brand-new user: shows the welcome story, and forgets this device’s reports and seen alerts. Nothing on the server is deleted.</p>
+      <Button icon={RotateCcw} style={{ alignSelf: 'flex-start' }} onClick={() => { if (!window.confirm('Start again as a new user on this device?')) return; ['jaldrishti.outbox.v1', 'jaldrishti.myReports.v1', 'jaldrishti.alertsSeen.v1', 'jaldrishti.alertsCache.v1'].forEach((k) => localStorage.removeItem(k)); prefs.set({ onboarded: false }); window.location.hash = '#/'; }}>Start fresh as a new user</Button>
     </div></Card>
     <Callout tone="neutral" icon={Lock}>Work for a disaster-management authority? <button type="button" className="back-link" style={{ display: 'inline', minHeight: 0, color: 'var(--accent-text)' }} onClick={openOps}>Open the authority console</button></Callout>
   </div>;

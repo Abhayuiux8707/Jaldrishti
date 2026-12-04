@@ -130,7 +130,8 @@ def test_invalid_transition_rejected(client):
 def test_map_and_alert_empty_states_are_honest(client):
     features=client.get("/api/v1/map/features?west=75&south=25&east=95&north=40").json()
     assert features["type"]=="FeatureCollection" and features["features"]==[]
-    assert client.get("/api/v1/alerts/active").json()=={"data":[],"state":"not_configured"}
+    empty = client.get("/api/v1/alerts/active").json()
+    assert empty["data"] == [] and empty["feeds"] == {"district_officials": "connected", "national_warnings": "not_connected"}
     environmental = client.get("/api/v1/environmental-data").json()
     assert environmental["data"] == []
     assert environmental["query"]["state"] == "dataset_not_configured"

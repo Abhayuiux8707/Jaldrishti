@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { LogoMark } from '../design/Logo.jsx';
-import { ClipboardList, Database, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, ScrollText, Sun, Workflow } from 'lucide-react';
+import { ClipboardList, Database, Megaphone, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, ScrollText, Sun, Workflow } from 'lucide-react';
 import { Button, Callout, Field, IconButton } from '../design/ui.jsx';
 import { ApiError, getSession, opsOverview, signIn, signOut } from '../shared/api/client.js';
 import { navigate, openCommunity, useRoute } from '../shared/router.js';
@@ -13,11 +13,13 @@ const Incidents = lazy(() => import('./pages/Incidents.jsx'));
 const OpsMap = lazy(() => import('./pages/OpsMap.jsx'));
 const Sources = lazy(() => import('./pages/Sources.jsx'));
 const Audit = lazy(() => import('./pages/Audit.jsx'));
+const Alerts = lazy(() => import('./pages/Alerts.jsx'));
 
 const NAV = [
   { id: '', label: 'Overview', icon: LayoutDashboard },
   { id: 'queue', label: 'Review queue', icon: ClipboardList, count: 'awaiting_review' },
   { id: 'incidents', label: 'Incidents', icon: Workflow },
+  { id: 'alerts', label: 'Community alerts', icon: Megaphone },
   { id: 'map', label: 'Live map', icon: MapIcon },
   { id: 'sources', label: 'Data sources', icon: Database },
   { id: 'audit', label: 'Audit log', icon: ScrollText },
@@ -76,7 +78,7 @@ export default function OpsApp() {
 
   if (!user) return <Login onDone={setUser} />;
   const ctx = { user, refreshCounts, theme: prefs.resolvedTheme, canCoordinate: ['coordinator', 'admin'].includes(user.role) };
-  const Page = { '': Overview, queue: Queue, incidents: Incidents, map: OpsMap, sources: Sources, audit: Audit }[page] ?? Overview;
+  const Page = { '': Overview, queue: Queue, incidents: Incidents, map: OpsMap, sources: Sources, audit: Audit, alerts: Alerts }[page] ?? Overview;
   const initials = (user.display_name ?? user.email).split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   return <div className="o-app">

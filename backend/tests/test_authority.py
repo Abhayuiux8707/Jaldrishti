@@ -104,3 +104,36 @@ def test_weather_endpoints_report_missing_key_honestly(client, monkeypatch):
     r = client.get("/api/v1/weather/current", params={"lat": 30.4, "lon": 79.3})
     assert r.status_code == 503
     assert client.get("/api/v1/weather/tiles/not_a_layer/1/0/0.png").status_code == 404
+
+
+def test_coordinator_issues_and_ends_a_district_alert(client):
+    headers = _login(client)
+    r = client.post("/api/v1/authority/alerts", json={"district": "Chamoli", "severity": "warning", "category": "flash-flood", "title": "Flash flood warning", "description": "Move away from the river now.", "actions": ["Go to higher ground"], "valid_hours": 6}, headers=headers)
+    assert r.status_code == 201, r.text
+    alert = r.json()["data"]
+    assert alert["district"] == "Chamoli" and alert["state"] == "active" and alert["issued_by"]
+    active = client.get("/api/v1/alerts/active", params={"district": "Chamoli"}).json()["data"]
+    assert any(a["id"] == alert["id"] for a in active)
+    assert not any(a["id"] == alert["id"] for a in client.get("/api/v1/alerts/active", params={"district": "Dhemaji"}).json()["data"])
+    assert client.post(f"/api/v1/authority/alerts/{alert['id']}/end", json={"reason": "River falling"}, headers=headers).status_code == 200
+    assert not any(a["id"] == alert["id"] for a in client.get("/api/v1/alerts/active").json()["data"])
+
+
+def test_demo_seed_and_clear_are_labelled_and_reversible(client):
+    headers = _login(client)
+    r = client.post("/api/v1/authority/demo/seed", headers=headers)
+    assert r.status_code == 200, r.text
+    rows = client.get("/api/v1/authority/reports", params={"page_size": 200}, headers=headers).json()["data"]
+    demo = [x for x in rows if x["source_type"] == "demo"]
+    assert len(demo) >= 30 and all(x["report_number"].startswith("DEMO-") for x in demo)
+    assert client.post("/api/v1/authority/demo/seed", headers=headers).status_code == 409
+    assert client.post("/api/v1/authority/demo/clear", headers=headers).status_code == 200
+    rows = client.get("/api/v1/authority/reports", params={"page_size": 200}, headers=headers).json()["data"]
+    assert not [x for x in rows if x["source_type"] == "demo"]
+
+
+def _login(client):
+    import uuid
+    email = f"coord-{uuid.uuid4().hex[:6]}@example.org"
+    make_user(email, "coordinator", "Test Coordinator")
+    return sign_in(client, email)

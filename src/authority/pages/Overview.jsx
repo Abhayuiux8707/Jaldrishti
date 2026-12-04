@@ -10,8 +10,8 @@ import { useNewReportTick } from '../LiveAlerts.jsx';
 import { DistrictWeatherRow, useWeatherConfigured } from '../../shared/weather/live.jsx';
 
 export const FRESH = { fresh: { label: 'Fresh', tone: 'success' }, delayed: { label: 'Delayed', tone: 'advisory' }, stale: { label: 'Stale', tone: 'warning' }, unknown: { label: 'Unknown', tone: 'neutral' } };
-export const ACTIONS = { 'auth.signed_in': 'Signed in', 'report.verification_recorded': 'Review decision', 'report.operational_status_changed': 'Status change', 'report.edited': 'Report edited', 'incident.assigned': 'Team assigned', 'incident.note_added': 'Note added' };
-export const auditTarget = (d = {}) => { const to = d.result ?? d.new; return to ? ` → ${VERIFICATION[to]?.label ?? OPERATIONAL[to]?.label ?? to}` : d.team ? ` → ${d.team}` : ''; };
+export const ACTIONS = { 'auth.signed_in': 'Signed in', 'report.verification_recorded': 'Review decision', 'report.operational_status_changed': 'Status change', 'report.edited': 'Report edited', 'incident.assigned': 'Team assigned', 'incident.note_added': 'Note added', 'alert.issued': 'Alert sent', 'alert.ended': 'Alert ended', 'demo.loaded': 'Demo data loaded', 'demo.cleared': 'Demo data cleared' };
+export const auditTarget = (d = {}) => { const to = d.result ?? d.new; return to ? ` → ${VERIFICATION[to]?.label ?? OPERATIONAL[to]?.label ?? to}` : d.team ? ` → ${d.team}` : d.title ? ` · ${d.title}${d.district ? ` (${d.district})` : ''}` : d.reports != null ? ` · ${d.reports} reports` : ''; };
 export function reportMarkers(rows, selectedId) {
   return rows.filter((r) => r.latitude != null).map((r) => ({ id: r.id, lat: r.latitude, lon: r.longitude, Icon: categoryOf(r.category).icon, tone: (VERIFICATION[r.verification_state] ?? {}).tone, selected: r.id === selectedId, demo: r.source_type === 'demo', label: `${r.report_number} · ${categoryOf(r.category).label}` }));
 }

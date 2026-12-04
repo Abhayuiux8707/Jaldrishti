@@ -18,6 +18,7 @@ import AssistantPage from './pages/AssistantPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import Onboarding from './pages/Onboarding.jsx';
 import { StatusUpdateBanner, useStatusSync } from './components/StatusUpdates.jsx';
+import { AlertTakeover } from './components/DistrictAlerts.jsx';
 
 const MapPage = lazy(() => import('./pages/MapPage.jsx'));
 
@@ -103,6 +104,7 @@ export default function CommunityApp() {
       </button>)}
     </nav>
     <StatusUpdateBanner />
+    <AlertTakeover district={region.label} emergencyNumber={region.country === 'NP' ? '100' : '112'} />
     <SosSheet open={sos} onClose={() => setSos(false)} region={region} />
   </div>;
 }

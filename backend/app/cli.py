@@ -1,8 +1,8 @@
 """Operator commands.
 
   python -m app.cli create-user --email reviewer@district.gov.in --name "A. Reviewer" --role reviewer
-  python -m app.cli demo-seed            # clearly labelled demonstration reports (source_type="demo")
-  python -m app.cli demo-clear           # removes every demo report
+  python -m app.cli demo-seed            # two weeks of clearly labelled demonstration reports and past alerts
+  python -m app.cli demo-clear           # removes every demo report and demo alert
 """
 import argparse
 import asyncio
@@ -18,20 +18,6 @@ from app.db.session import SessionLocal, engine
 from app.models import Report, ReportStatusHistory, User
 from app.services.reports import build_point
 
-# Real towns, approximate public coordinates. Report text is invented for demonstration and is labelled as such everywhere.
-DEMO = [
-    ("Chamoli", "Uttarakhand", "IN", "Joshimath, near Marwari bridge", 30.556, 79.565, "rising-water", "Alaknanda visibly higher than this morning; water reaching the lower steps by the ghat.", "verified", "monitoring", 5),
-    ("Chamoli", "Uttarakhand", "IN", "Gopeshwar–Chamoli road, km 4", 30.409, 79.328, "blocked-road", "Debris across one lane after overnight rain. Small vehicles passing slowly.", "under_review", "acknowledged", 9),
-    ("Chamoli", "Uttarakhand", "IN", "Karnaprayag market", 30.262, 79.218, "heavy-rainfall-impact", "Drain overflowing onto the main market road.", "unverified", "new", 2),
-    ("Chamoli", "Uttarakhand", "IN", "Tharali, Pindar riverside", 30.071, 79.519, "landslide", "Fresh slip on the slope above the riverside path. No one hurt.", "needs_more_information", "new", 20),
-    ("Dhemaji", "Assam", "IN", "Silapathar, ward 3", 27.596, 94.723, "flooding", "Knee-deep water in lanes near the market; families moving belongings upstairs.", "verified", "response_initiated", 30),
-    ("Dhemaji", "Assam", "IN", "Jonai, Simen river embankment", 27.83, 95.22, "infrastructure", "Embankment surface cracked over roughly 20 metres.", "unverified", "new", 1),
-    ("Dhemaji", "Assam", "IN", "Dhemaji town, NH-15 crossing", 27.482, 94.579, "flooding", "Water over the road near the crossing; buses stopped.", "verified", "resolved", 50),
-    ("Sindhupalchok", "Bagmati", "NP", "Melamchi bazaar", 27.832, 85.573, "flash-flood", "Sudden rise in Melamchi river with heavy sediment.", "under_review", "monitoring", 7),
-    ("Sindhupalchok", "Bagmati", "NP", "Chautara–Barhabise road", 27.79, 85.9, "blocked-road", "Rockfall blocking the road near the bend.", "unverified", "new", 3),
-]
-
-
 def create_user(args):
     password = os.environ.get("JALDRISHTI_NEW_USER_PASSWORD") or getpass.getpass("Password (min 10 characters): ")
     if len(password) < 10:
@@ -45,33 +31,18 @@ def create_user(args):
 
 
 def demo_seed(_args):
-    now = datetime.now(timezone.utc)
+    from app.services.demo import seed_demo
     with SessionLocal() as db:
-        if db.query(Report).filter_by(source_type="demo").count():
-            sys.exit("Demo reports already exist. Run demo-clear first.")
-        for i, (district, region, cc, place, lat, lon, category, text, verification, operational, hours) in enumerate(DEMO):
-            created = now - timedelta(hours=hours)
-            report = Report(report_number=f"DEMO-{i + 1:03d}", category=category, title=category, description=text, location_name=place, location_precision="map_pin",
-                            location_source="map_pin", latitude=lat, longitude=lon, location=build_point(lat, lon) if engine.dialect.name == "postgresql" else f"POINT({lon} {lat})",
-                            district=district, state_or_region=region, country_code=cc, source_type="demo", delivery_state="received", verification_state=verification,
-                            operational_state=operational, created_at=created, updated_at=created, metadata_json={"demo": True})
-            db.add(report); db.flush()
-            db.add(ReportStatusHistory(report_id=report.id, dimension="delivery", new_status="received", changed_by="Demo data", actor_type="demo", reason="Demonstration record.", created_at=created))
-            if verification != "unverified":
-                db.add(ReportStatusHistory(report_id=report.id, dimension="verification", previous_status="unverified", new_status=verification, changed_by="Demo data", actor_type="demo", reason="Demonstration record.", created_at=created + timedelta(minutes=40)))
-            if operational != "new":
-                db.add(ReportStatusHistory(report_id=report.id, dimension="operational", previous_status="new", new_status=operational, changed_by="Demo data", actor_type="demo", reason="Demonstration record.", created_at=created + timedelta(minutes=55)))
-        db.commit()
-    print(f"Added {len(DEMO)} demo reports. They are labelled DEMO in both apps.")
+        try: result = seed_demo(db)
+        except ValueError as exc: sys.exit(str(exc))
+    print(f"Added {result['reports']} demo reports over the last 14 days and {result['alerts']} past demo alerts. All are labelled Demo in both apps.")
 
 
 def demo_clear(_args):
+    from app.services.demo import clear_demo
     with SessionLocal() as db:
-        count = 0
-        for report in db.query(Report).filter_by(source_type="demo").all():
-            db.delete(report); count += 1
-        db.commit()
-    print(f"Removed {count} demo reports.")
+        result = clear_demo(db)
+    print(f"Removed {result['reports']} demo reports and {result['alerts']} demo alerts.")
 
 
 REGION_BOXES = {"Chamoli": (78.9, 29.9, 80.2, 31.1), "Dhemaji": (93.9, 27.1, 95.6, 27.95), "Sindhupalchok": (85.3, 27.55, 86.1, 28.3)}

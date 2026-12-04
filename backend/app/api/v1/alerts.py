@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,8 +10,26 @@ from app.models import Alert
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 
-def _serialize(alert: Alert):
-    return {"id": str(alert.id), "category": alert.category, "severity": alert.severity, "title": alert.title, "description": alert.description, "origin_type": alert.origin_type, "issued_at": alert.issued_at.isoformat(), "valid_from": alert.valid_from.isoformat(), "valid_until": alert.valid_until.isoformat() if alert.valid_until else None, "state": alert.state, "source_reference": alert.source_reference}
+def _aware(dt):
+    return dt if dt is None or dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def serialize_alert(alert: Alert):
+    meta = alert.metadata_json or {}
+    return {"id": str(alert.id), "category": alert.category, "severity": alert.severity, "title": alert.title, "description": alert.description,
+            "origin_type": alert.origin_type, "issued_at": _aware(alert.issued_at).isoformat(), "valid_from": _aware(alert.valid_from).isoformat(),
+            "valid_until": _aware(alert.valid_until).isoformat() if alert.valid_until else None, "state": effective_state(alert), "source_reference": alert.source_reference,
+            "district": meta.get("district"), "issuer": meta.get("issuer"), "issued_by": meta.get("issued_by"), "actions": meta.get("actions", []),
+            "demo": bool(meta.get("demo")), "ended_by": meta.get("ended_by"), "end_reason": meta.get("end_reason")}
+
+
+def effective_state(alert: Alert) -> str:
+    if alert.state == "active" and alert.valid_until and _aware(alert.valid_until) < datetime.now(timezone.utc):
+        return "expired"
+    return alert.state
+
+
+_serialize = serialize_alert
 
 
 @router.get("")
@@ -27,9 +46,11 @@ def alerts(category: str | None = None, severity: str | None = None, west: float
 
 
 @router.get("/active")
-def active(db: Session = Depends(get_db)):
-    rows = db.query(Alert).filter(Alert.state == "active").order_by(Alert.issued_at.desc()).limit(200).all()
-    return {"data": [_serialize(row) for row in rows], "state": "available" if rows else "not_configured"}
+def active(district: str | None = None, db: Session = Depends(get_db)):
+    rows = [a for a in db.query(Alert).filter(Alert.state == "active").order_by(Alert.issued_at.desc()).limit(200).all() if effective_state(a) == "active"]
+    if district:
+        rows = [a for a in rows if (a.metadata_json or {}).get("district") in (None, district)]
+    return {"data": [_serialize(row) for row in rows], "state": "available", "feeds": {"district_officials": "connected", "national_warnings": "not_connected"}}
 
 
 @router.get("/area")

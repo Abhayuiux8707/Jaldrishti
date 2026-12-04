@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Siren, CloudRain, ArrowRight, BellOff, BookOpenCheck, Clock3, Map, MessageCircleQuestion, Phone, Plus, ShieldAlert, Users } from 'lucide-react';
 import { Button, Card, EmptyState, Skeleton } from '../../design/ui.jsx';
-import { listReports, getActiveAlerts } from '../../shared/api/client.js';
+import { listReports } from '../../shared/api/client.js';
+import { openAlert, useDistrictAlerts } from '../components/DistrictAlerts.jsx';
+import { AlertNotice } from '../../shared/alerts.jsx';
 import { navigate } from '../../shared/router.js';
 import { useReportsStore } from '../../shared/offline/store.js';
 import { OPERATIONAL, VERIFICATION, timeAgo } from '../../shared/domain.js';
@@ -14,13 +16,12 @@ export default function HomePage({ region, connectivity, outboxCount }) {
   const rain = useRain(region);
   const { mine } = useReportsStore();
   const [nearby, setNearby] = useState({ status: 'loading', items: [] });
-  const [alerts, setAlerts] = useState({ status: 'loading', items: [] });
+  const alerts = useDistrictAlerts(region.label);
 
   useEffect(() => {
     let live = true;
     setNearby({ status: 'loading', items: [] });
     listReports({ area: region.label, page_size: 4 }).then((r) => live && setNearby({ status: 'ready', items: r.data, total: r.pagination.total })).catch(() => live && setNearby({ status: 'error', items: [] }));
-    getActiveAlerts().then((r) => live && setAlerts({ status: r.state, items: r.data })).catch(() => live && setAlerts({ status: 'error', items: [] }));
     return () => { live = false; };
   }, [region.value]);
 
@@ -29,6 +30,7 @@ export default function HomePage({ region, connectivity, outboxCount }) {
 
   return <div className="stack gap-6">
     <ActiveReportCard />
+    {hasAlerts && <section className="stack gap-3" aria-label="Active alerts">{alerts.items.map((a) => <AlertNotice key={a.id} alert={a} compact onOpen={() => openAlert(a)} />)}</section>}
     <section className="hero" aria-labelledby="hero-title">
       <div className="stack gap-5" style={{ position: 'relative', zIndex: 1 }}>
         <div className="row between" style={{ alignItems: 'flex-start' }}>
@@ -38,15 +40,15 @@ export default function HomePage({ region, connectivity, outboxCount }) {
         <div className="stack gap-3">
           <h1 id="hero-title" className="t-display" style={{ color: '#fff' }}>{region.label}</h1>
           <WeatherNowChip center={region.center} className="hero-status hero-wx" />
-          <span className="hero-status">{hasAlerts ? <ShieldAlert aria-hidden="true" /> : <BellOff aria-hidden="true" />}{hasAlerts ? `${alerts.items.length} active official alert${alerts.items.length > 1 ? 's' : ''}` : 'No official alert feed connected'}</span>
+          <span className={`hero-status${hasAlerts ? ' is-alert' : ''}`}>{hasAlerts ? <ShieldAlert aria-hidden="true" /> : <BellOff aria-hidden="true" />}{hasAlerts ? `${alerts.items.length} active alert${alerts.items.length > 1 ? 's' : ''} from district officials` : 'No active alerts from district officials'}</span>
           <p style={{ maxWidth: '58ch', color: 'rgb(255 255 255 / 0.86)' }}>
-            {hasAlerts ? 'Read the alert details and follow instructions from local authorities.' : 'JALDRISHTI is not receiving official warnings yet, so “no alert” here does not mean your area is safe. Follow local authorities, radio and official channels.'}
+            {hasAlerts ? 'Read the alert and follow the steps. If anyone is in danger, call for help first.' : 'National warnings (IMD, NDMA, DHM Nepal) are not connected yet, so “no alert” here does not mean your area is safe. Follow local radio and official channels.'}
           </p>
         </div>
         <div className="now-strip">
           <button type="button" className="now-tile" onClick={() => document.getElementById('rain-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><CloudRain size={18} aria-hidden="true" /><strong>{rain.status === 'ready' ? `${rainSummary(rain.points).total} mm` : '—'}</strong><span>{rainText}</span></button>
           <button type="button" className="now-tile" onClick={() => navigate('reports')}><Users size={18} aria-hidden="true" /><strong>{nearby.status === 'ready' ? nearby.total : '—'}</strong><span>Reports in {region.label}</span></button>
-          <button type="button" className="now-tile" onClick={() => navigate('help')}><BellOff size={18} aria-hidden="true" /><strong>{hasAlerts ? alerts.items.length : 'None'}</strong><span>{hasAlerts ? 'Official alerts' : 'Alert feed not connected'}</span></button>
+          <button type="button" className={`now-tile${hasAlerts ? ' is-alert' : ''}`} onClick={() => (hasAlerts ? openAlert(alerts.items[0]) : navigate('help'))}>{hasAlerts ? <ShieldAlert size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}<strong>{hasAlerts ? alerts.items.length : 'None'}</strong><span>{hasAlerts ? 'Active alerts' : 'Active alerts right now'}</span></button>
         </div>
         <div className="home-hero-actions">
           <Button variant="primary" size="lg" icon={Plus} onClick={() => navigate('report')}>Report what you see</Button>
