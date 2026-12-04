@@ -2,7 +2,7 @@
 
 JALDRISHTI is a modular monolith: the existing React/Vite Community app calls a versioned FastAPI service, which writes to one PostgreSQL/PostGIS database shared with the future Authority experience. The API enforces the report lifecycle; Authority review and exact coordinates require a configured bearer token. The Community UI receives privacy-filtered report data and never changes verification or response state.
 
-`src/community` owns the existing UX4G-based Community UI. `src/shared/api/client.js` is the single frontend API boundary. Set `VITE_DATA_MODE=backend` to use server reports; when that API is unreachable, the UI shows an explicit unavailable state and does not silently substitute sample reports. Demo mode remains available. `src/authority` is reserved for the future dashboard.
+`src/community` owns the existing UX4G-based Community UI. `src/shared/api/client.js` is the single frontend API boundary. When the API is unreachable, the UI shows an explicit unavailable state and never substitutes sample reports. Demo data exists only when a presenter loads it, and it is labelled everywhere. `src/authority` is the authority console: review queue, incident board, live map, community alerts, data sources and audit log.
 
 `backend/app/api/v1` exposes reports, environmental data, alerts, source health/ingestion, map/location, and protected authority review routes. `backend/app/services` holds report lifecycle and freshness rules. SQLAlchemy models use UTC timestamps; PostGIS geography points use EPSG:4326 and GiST indexes. Alembic owns PostgreSQL schema changes. SQLite self-initialisation is only a lightweight local path and does not exercise PostGIS queries.
 
