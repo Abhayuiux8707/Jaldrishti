@@ -1,7 +1,7 @@
 /* General public-safety guidance, written in plain language and aligned with widely published NDMA / NDRF
    flood and landslide advice. It is not location-specific and never overrides instructions from local authorities.
    Content status: draft for review by the district disaster management authority before public launch. */
-import { AlertOctagon, CloudRain, Mountain, Waves } from 'lucide-react';
+import { AlertOctagon, Banknote, BatteryCharging, CloudRain, Cross, Droplet, FileText, Flashlight, Megaphone, Mountain, Phone, Pill, Radio, Shirt, Soup, SprayCan, Waves } from 'lucide-react';
 
 export const CONTENT_STATUS = 'General guidance · pending review by a disaster-management authority';
 
@@ -19,55 +19,57 @@ export const EMERGENCY_NUMBERS = [
   { number: '100', label: 'Nepal Police', where: 'Nepal' },
 ];
 
+/* Each tip: t = short instruction (shown big), d = one supporting line, scene = illustration, photo = optional real image. */
+const tip = (t, d, scene, photo) => ({ t, d, scene, photo });
 export const HAZARDS = [
   {
-    id: 'flood', label: 'Flood', icon: Waves,
+    id: 'flood', label: 'Flood', icon: Waves, scene: 'flood',
     phases: {
-      before: ['Know the higher ground near your home, school and work, and two ways to reach it.', 'Keep documents, medicines and phone chargers in a waterproof bag you can grab quickly.', 'Agree a meeting place and one out-of-area contact with your family.', 'Move valuables, food and fuel to upper shelves or floors when heavy rain is forecast.'],
-      during: ['Move to higher ground when water starts rising or when authorities tell you to leave.', 'Do not walk, swim or drive through moving water — shallow, fast water can knock adults off their feet and sweep vehicles away.', 'Switch off electricity at the main switch if water is entering and it is safe to reach.', 'Stay away from riverbanks, drains and culverts; currents there are strongest.'],
-      after: ['Return home only when authorities say it is safe.', 'Avoid floodwater — it may be contaminated or hide open drains and debris.', 'Drink boiled or treated water until supplies are declared safe.', 'Photograph damage before cleaning up, for relief and insurance claims.'],
+      before: [tip('Know your high ground', 'Find two safe routes from home, school and work.', 'higher-ground'), tip('Pack a go-bag', 'Documents, medicines and a charger in a waterproof bag.', 'go-bag'), tip('Make a family plan', 'Agree a meeting place and one contact outside the area.', 'family-plan'), tip('Lift valuables up', 'Move food, fuel and valuables to high shelves when rain is forecast.', 'valuables-up')],
+      during: [tip('Go to higher ground', 'Leave when water rises or authorities tell you to.', 'higher-ground'), tip('Never cross moving water', 'Ankle-deep fast water can knock you down and sweep cars away.', 'no-crossing'), tip('Switch off the power', 'Turn off the main switch if water is coming in and it is safe.', 'power-off'), tip('Stay away from rivers', 'Banks, drains and culverts have the strongest currents.', 'avoid-river')],
+      after: [tip('Wait for the all-clear', 'Go home only when authorities say it is safe.', 'wait-official'), tip('Avoid floodwater', 'It can be dirty and hide open drains and debris.', 'avoid-floodwater'), tip('Drink safe water', 'Boil or treat water until supplies are declared safe.', 'clean-water'), tip('Photograph damage', 'Take photos before cleaning, for relief claims.', 'photo-damage')],
     },
   },
   {
-    id: 'flash-flood', label: 'Flash flood', icon: AlertOctagon,
+    id: 'flash-flood', label: 'Flash flood', icon: AlertOctagon, scene: 'flash-flood',
     phases: {
-      before: ['Learn whether your home or route is near a stream, gully or narrow valley that can flood within minutes.', 'Watch for very heavy rain upstream even if it is not raining where you are.', 'Keep a go-bag ready during the monsoon.'],
-      during: ['If you hear a roar upstream, see water rising quickly or turning muddy with debris, climb to higher ground immediately — do not wait for a warning.', 'Never cross a stream or causeway that has water flowing over it.', 'If your vehicle is surrounded by rising water, leave it and move to higher ground if you can do so safely.'],
-      after: ['Expect more surges: stay away from channels until the rain upstream has stopped.', 'Report blocked roads and damaged bridges so others can avoid them.'],
+      before: [tip('Know if you are in a channel', 'Streams, gullies and narrow valleys can flood in minutes.', 'avoid-river'), tip('Watch rain upstream', 'Heavy rain far away can still reach you.', 'stay-indoors'), tip('Keep a go-bag ready', 'All through the monsoon.', 'go-bag')],
+      during: [tip('Hear a roar? Climb now', 'Rising, muddy water with debris means go up — don’t wait.', 'listen-roar'), tip('Never cross a flooded causeway', 'Water over a road is stronger than it looks.', 'no-crossing'), tip('Leave a trapped vehicle', 'If water surrounds your car, get out and go higher if safe.', 'higher-ground')],
+      after: [tip('Expect more surges', 'Stay away from channels until upstream rain stops.', 'avoid-river'), tip('Report blocked roads', 'Help others avoid damaged roads and bridges.', 'blocked-road')],
     },
   },
   {
-    id: 'landslide', label: 'Landslide', icon: Mountain,
+    id: 'landslide', label: 'Landslide', icon: Mountain, scene: 'landslide',
     phases: {
-      before: ['Look for warning signs near your home: new cracks in walls or ground, tilting trees or poles, doors that suddenly jam, springs or seepage appearing.', 'Avoid building or sheltering at the base of steep slopes or at the mouth of drainage channels.'],
-      during: ['If you hear rumbling or see trees, rocks or mud moving, move away from the path of the slide quickly, across the slope rather than straight down.', 'Stay alert during long, heavy rain — most landslides follow intense or prolonged rainfall.', 'Avoid travelling on hill roads during heavy rain if you can.'],
-      after: ['Stay away from the slide area; further slides are common.', 'Report blocked roads, broken lines and damaged structures.', 'Watch for flooding — landslides can block streams and release water later.'],
+      before: [tip('Look for warning signs', 'New cracks, tilting trees or poles, jammed doors, new springs.', 'cracks'), tip('Don’t shelter below slopes', 'Avoid the foot of steep slopes and drainage channels.', 'landslide')],
+      during: [tip('Move across, not down', 'Get out of the slide’s path sideways, quickly.', 'move-across'), tip('Be alert in long rain', 'Most landslides follow heavy or prolonged rain.', 'stay-indoors'), tip('Avoid hill roads', 'Don’t travel in heavy rain if you can wait.', 'blocked-road')],
+      after: [tip('Keep away from the slide', 'More slides often follow.', 'landslide'), tip('Report damage', 'Blocked roads, broken lines and damaged buildings.', 'blocked-road'), tip('Watch for flooding', 'A slide can dam a stream and release water later.', 'flash-flood')],
     },
   },
   {
-    id: 'heavy-rain', label: 'Heavy rain', icon: CloudRain,
+    id: 'heavy-rain', label: 'Heavy rain', icon: CloudRain, scene: 'heavy-rain',
     phases: {
-      before: ['Clear drains and gutters around your home.', 'Check the forecast before travelling in hill areas.'],
-      during: ['Avoid underpasses and low-lying roads that collect water.', 'Stay indoors during intense rain and lightning.'],
-      after: ['Watch for weakened walls, slopes and trees.', 'Report waterlogging and blocked drains.'],
+      before: [tip('Clear your drains', 'Keep gutters and drains around your home open.', 'clear-drains'), tip('Check the forecast', 'Before travelling in the hills.', 'stay-indoors')],
+      during: [tip('Avoid underpasses', 'Low roads fill with water fast.', 'no-crossing'), tip('Stay indoors', 'During intense rain and lightning.', 'stay-indoors')],
+      after: [tip('Check walls and slopes', 'Rain weakens walls, slopes and trees.', 'cracks'), tip('Report waterlogging', 'Blocked drains and flooded streets.', 'flood')],
     },
   },
 ];
 
 export const KIT = [
-  { id: 'water', label: 'Drinking water for 3 days', group: 'Essentials' },
-  { id: 'food', label: 'Dry food that needs no cooking', group: 'Essentials' },
-  { id: 'meds', label: 'Regular medicines and prescriptions', group: 'Essentials' },
-  { id: 'firstaid', label: 'First-aid kit', group: 'Essentials' },
-  { id: 'torch', label: 'Torch with spare batteries', group: 'Power & light' },
-  { id: 'powerbank', label: 'Charged power bank and cable', group: 'Power & light' },
-  { id: 'radio', label: 'Battery radio for official updates', group: 'Power & light' },
-  { id: 'docs', label: 'Copies of ID, ration and bank documents in a waterproof bag', group: 'Documents' },
-  { id: 'cash', label: 'Some cash in small notes', group: 'Documents' },
-  { id: 'contacts', label: 'Written list of family and emergency phone numbers', group: 'Documents' },
-  { id: 'whistle', label: 'Whistle to signal for help', group: 'Safety' },
-  { id: 'clothes', label: 'Warm clothes, rain cover and sturdy footwear', group: 'Safety' },
-  { id: 'hygiene', label: 'Soap, sanitary items and masks', group: 'Safety' },
+  { id: 'water', icon: Droplet, label: 'Drinking water for 3 days', group: 'Essentials' },
+  { id: 'food', icon: Soup, label: 'Dry food that needs no cooking', group: 'Essentials' },
+  { id: 'meds', icon: Pill, label: 'Regular medicines and prescriptions', group: 'Essentials' },
+  { id: 'firstaid', icon: Cross, label: 'First-aid kit', group: 'Essentials' },
+  { id: 'torch', icon: Flashlight, label: 'Torch with spare batteries', group: 'Power & light' },
+  { id: 'powerbank', icon: BatteryCharging, label: 'Charged power bank and cable', group: 'Power & light' },
+  { id: 'radio', icon: Radio, label: 'Battery radio for official updates', group: 'Power & light' },
+  { id: 'docs', icon: FileText, label: 'Copies of ID, ration and bank documents in a waterproof bag', group: 'Documents' },
+  { id: 'cash', icon: Banknote, label: 'Some cash in small notes', group: 'Documents' },
+  { id: 'contacts', icon: Phone, label: 'Written list of family and emergency phone numbers', group: 'Documents' },
+  { id: 'whistle', icon: Megaphone, label: 'Whistle to signal for help', group: 'Safety' },
+  { id: 'clothes', icon: Shirt, label: 'Warm clothes, rain cover and sturdy footwear', group: 'Safety' },
+  { id: 'hygiene', icon: SprayCan, label: 'Soap, sanitary items and masks', group: 'Safety' },
 ];
 
 export const FAQ = [

@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { ClipboardList, Database, Droplets, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, ScrollText, Sun, Workflow } from 'lucide-react';
+import { LogoMark } from '../design/Logo.jsx';
+import { ClipboardList, Database, LayoutDashboard, LogOut, Map as MapIcon, Menu, Moon, ScrollText, Sun, Workflow } from 'lucide-react';
 import { Button, Callout, Field, IconButton } from '../design/ui.jsx';
 import { ApiError, getSession, opsOverview, signIn, signOut } from '../shared/api/client.js';
-import { navigate, useRoute } from '../shared/router.js';
+import { navigate, openCommunity, useRoute } from '../shared/router.js';
 import { usePrefs } from '../shared/prefs.jsx';
 
 const Overview = lazy(() => import('./pages/Overview.jsx'));
@@ -35,7 +36,7 @@ function Login({ onDone }) {
   }
   return <div className="login">
     <div className="login-art">
-      <div className="brand row gap-3"><span className="brand-mark" aria-hidden="true"><Droplets /></span><span><span className="t-strong" style={{ fontSize: '1.15rem' }}>JALDRISHTI</span><span className="brand-sub">Authority console</span></span></div>
+      <div className="brand row gap-3"><LogoMark size={38} variant="ops" /><span><span className="t-strong" style={{ fontSize: '1.15rem' }}>JALDRISHTI</span><span className="brand-sub">Authority console</span></span></div>
       <div className="stack gap-4" style={{ maxWidth: 460 }}>
         <h1 style={{ fontSize: '2.4rem', lineHeight: 1.15, fontWeight: 700, letterSpacing: '-0.02em' }}>Review community reports. Coordinate the response.</h1>
         <p style={{ color: 'rgb(255 255 255 / .78)' }}>Every decision is made by a person, recorded with a reason, and visible in the audit log. Evidence is shown with its source and age — never a black-box score.</p>
@@ -49,7 +50,7 @@ function Login({ onDone }) {
         <Field label="Work email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
         <Button type="submit" variant="primary" size="lg" block loading={busy}>Sign in</Button>
-        <button type="button" className="back-link" onClick={() => navigate('')}>← Back to the community app</button>
+        <button type="button" className="back-link" onClick={openCommunity}>← Open the community app</button>
       </form>
     </div>
   </div>;
@@ -75,7 +76,7 @@ export default function OpsApp() {
 
   return <div className="o-app">
     <aside className="o-side" data-open={menu} aria-label="Console navigation">
-      <div className="brand row gap-3"><span className="brand-mark" aria-hidden="true"><Droplets /></span><span><span className="t-strong">JALDRISHTI</span><span className="brand-sub">Authority console</span></span></div>
+      <div className="brand row gap-3"><LogoMark size={38} variant="ops" /><span><span className="t-strong">JALDRISHTI</span><span className="brand-sub">Authority console</span></span></div>
       <span className="o-nav-label">Operations</span>
       {NAV.map((n) => <button key={n.id} type="button" className="o-nav" aria-current={page === n.id ? 'page' : undefined} onClick={() => navigate(`ops${n.id ? `/${n.id}` : ''}`)}>
         <n.icon aria-hidden="true" />{n.label}{n.count && counts[n.count] > 0 && <span className="count">{counts[n.count]}</span>}

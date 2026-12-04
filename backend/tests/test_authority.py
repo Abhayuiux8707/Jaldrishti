@@ -75,3 +75,16 @@ def test_context_reports_missing_signals_and_nearby(client):
 def test_authority_routes_require_sign_in(client):
     assert client.get("/api/v1/authority/overview").status_code == 401
     assert client.get("/api/v1/authority/audit").status_code == 401
+
+
+def test_similarity_scores_close_matching_reports():
+    from datetime import datetime, timezone
+    from types import SimpleNamespace as R
+    from app.services.similarity import similar
+    t = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    base = R(id=1, report_number="A", title="flooding", description="water over the road near the market", category="flooding", created_at=t, district="X", verification_state="unverified")
+    twin = R(id=2, report_number="B", title="flooding", description="road near market under water", category="flooding", created_at=t, district="X", verification_state="unverified")
+    other = R(id=3, report_number="C", title="landslide", description="rocks fell on hillside", category="landslide", created_at=t, district="Y", verification_state="unverified")
+    out = similar(base, [twin, other], lambda c: 0.5 if c.id == 2 else None, lambda r: r.created_at)
+    assert [o["report_number"] for o in out] == ["B"]
+    assert "same hazard type" in out[0]["reasons"]

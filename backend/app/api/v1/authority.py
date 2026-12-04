@@ -151,7 +151,15 @@ def _context(db: Session, report: Report) -> dict:
     signals.append({"id": "river_gauge", "label": "River gauge levels (CWC / DHM Nepal)", "state": "not_connected", "detail": "No river-gauge feed is integrated yet."})
     signals.append({"id": "official_alerts", "label": "Official warnings (IMD / NDMA / DHM)", "state": "not_connected", "detail": "No official warning feed is integrated yet."})
     signals.append({"id": "terrain", "label": "Terrain, slope and drainage", "state": "not_connected", "detail": "No elevation model is loaded."})
-    return {"signals": signals, "nearby_reports": nearby[:20], "note": "These signals support human judgement. JALDRISHTI does not compute a risk score."}
+    from app.services.similarity import similar
+    window = aware(report.created_at) - timedelta(days=7)
+    pool = [o for o in db.query(Report).filter(Report.id != report.id).all() if aware(o.created_at) >= window]
+    def dist(o):
+        if None in (report.latitude, report.longitude, o.latitude, o.longitude): return None
+        return haversine_km(report.latitude, report.longitude, o.latitude, o.longitude)
+    suggestions = similar(report, pool, dist, lambda r: aware(r.created_at))
+    return {"signals": signals, "nearby_reports": nearby[:20], "similar_reports": suggestions,
+            "note": "These signals support human judgement. JALDRISHTI does not compute a risk score."}
 
 
 class AssignRequest(BaseModel):

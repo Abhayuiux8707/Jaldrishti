@@ -101,3 +101,26 @@ def _empty_query_state(db: Session):
     health = _source_health(db)
     if health != "available": return health
     return "no_results" if db.query(EnvironmentalObservation.id).first() else "no_observations"
+
+
+@router.get("/grid")
+def grid(variable: str = Query("precipitation", max_length=60), west: float = Query(..., ge=-180, le=180), south: float = Query(..., ge=-90, le=90), east: float = Query(..., ge=-180, le=180), north: float = Query(..., ge=-90, le=90), hours: int = Query(24, ge=1, le=72), db: Session = Depends(get_db)):
+    """Forecast cells inside a box, each with an hourly series from now. Used for the rain map; values stay per source point."""
+    from datetime import timedelta, timezone as tz
+    now = datetime.now(tz.utc).replace(minute=0, second=0, microsecond=0)
+    rows = _query(db, observation_type="forecast", variable=variable, since=now, until=now + timedelta(hours=hours), west=west, south=south, east=east, north=north).order_by(EnvironmentalObservation.observation_time.asc()).all()
+    cells: dict = {}
+    latest_ingest = None
+    for row in rows:
+        key = (round(row.latitude, 3), round(row.longitude, 3))
+        cell = cells.setdefault(key, {"latitude": row.latitude, "longitude": row.longitude, "series": {}})
+        t = row.observation_time if row.observation_time.tzinfo else row.observation_time.replace(tzinfo=tz.utc)
+        cell["series"][t.isoformat()] = row.value  # newest ingestion wins for the same hour
+        ing = row.ingestion_time if row.ingestion_time.tzinfo else row.ingestion_time.replace(tzinfo=tz.utc)
+        latest_ingest = max(latest_ingest, ing) if latest_ingest else ing
+    times = sorted({t for c in cells.values() for t in c["series"]})
+    source = db.query(DataSource).filter_by(slug="open-meteo-forecast").first()
+    return {"data": {"times": times, "cells": [{"latitude": c["latitude"], "longitude": c["longitude"], "values": [c["series"].get(t) for t in times]} for c in cells.values()],
+                     "variable": variable, "unit": "mm" if variable == "precipitation" else None, "source": source.name if source else None,
+                     "attribution": source.attribution if source else None, "ingested_at": latest_ingest.isoformat() if latest_ingest else None},
+            "state": "available" if cells else "no_data"}

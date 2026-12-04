@@ -16,3 +16,4 @@ backend/*.db
 
 # Local-only test login (never commit)
 backend/dev-login.local.txt
+backend/cache/

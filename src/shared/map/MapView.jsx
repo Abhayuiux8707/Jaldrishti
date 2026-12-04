@@ -6,8 +6,12 @@ import 'leaflet/dist/leaflet.css';
 
 /* Basemap: OpenStreetMap standard tiles (free, attribution required, light use only under the OSMF tile policy).
    Set VITE_MAP_TILES to a licensed provider URL before production or offline deployment. Dark mode darkens tiles with CSS. */
-const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const BASEMAPS = {
+  streets: { label: 'Streets', url: import.meta.env.VITE_MAP_TILES || import.meta.env.VITE_MAP_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTR, maxZoom: 19 },
+  terrain: { label: 'Terrain', url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution: `${OSM_ATTR}, SRTM | style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)`, maxZoom: 17, subdomains: 'abc' },
+  satellite: { label: 'Satellite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics', maxZoom: 18 },
+};
 
 const iconCache = new Map();
 function pinIcon({ Icon, tone, selected, demo }) {
@@ -50,12 +54,13 @@ function SizeWatcher() {
   return null;
 }
 
-export default function MapView({ center = [29, 84], zoom = 6, bounds, fitPoints, markers = [], circles = [], pin, onMarkerClick, onMapClick, height = 360, theme = 'light', label = 'Map', flyTo, children, scrollWheelZoom = true }) {
-  const tileUrl = import.meta.env.VITE_MAP_TILES || import.meta.env.VITE_MAP_TILE_URL || DEFAULT_TILES;
+export default function MapView({ center = [29, 84], zoom = 6, bounds, fitPoints, markers = [], circles = [], pin, onMarkerClick, onMapClick, height = 360, theme = 'light', label = 'Map', flyTo, children, inner, basemap = 'streets', scrollWheelZoom = true }) {
+  const base = BASEMAPS[basemap] ?? BASEMAPS.streets;
   const keyed = useMemo(() => markers.filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lon)), [markers]);
-  return <div className="map-frame" data-map-theme={theme} style={{ height }} role="region" aria-label={label}>
+  return <div className="map-frame" data-map-theme={basemap === 'streets' ? theme : 'light'} style={{ height }} role="region" aria-label={label}>
     <MapContainer center={center} zoom={zoom} scrollWheelZoom={scrollWheelZoom} zoomControl attributionControl style={{ height: '100%' }} keyboard>
-      <TileLayer key={tileUrl} url={tileUrl} attribution={ATTRIBUTION} maxZoom={19} />
+      <TileLayer key={base.url} url={base.url} attribution={base.attribution} maxZoom={base.maxZoom} {...(base.subdomains ? { subdomains: base.subdomains } : {})} />
+      {inner}
       <SizeWatcher />
       <FitBounds bounds={bounds} points={fitPoints} />
       {flyTo && <Recenter center={flyTo.center} zoom={flyTo.zoom} token={flyTo.token} />}

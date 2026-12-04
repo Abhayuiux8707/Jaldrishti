@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowRight, Droplets, Eye, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { LogoMark } from '../../design/Logo.jsx';
+import { ArrowRight, Eye, MapPin, ShieldCheck, Users } from 'lucide-react';
 import { Button, Card, Field, Select } from '../../design/ui.jsx';
 import { REGIONS } from '../../shared/domain.js';
 import { LANGUAGES, usePrefs } from '../../shared/prefs.jsx';
@@ -9,7 +10,7 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   return <div className="onboard">
     <Card className="onboard-card">
-      <div className="row gap-3"><span className="brand-mark" aria-hidden="true"><Droplets /></span><span className="t-strong" style={{ fontSize: '1.1rem' }}>JALDRISHTI</span></div>
+      <div className="row gap-3"><LogoMark size={38} variant="community" /><span className="t-strong" style={{ fontSize: '1.1rem' }}>JALDRISHTI</span></div>
       {step === 0 && <>
         <div className="stack gap-3"><h1 className="t-h1">See what’s happening. Share what you see.</h1><p className="t-secondary">Community flood and landslide reporting for Uttarakhand, Assam and Nepal, reviewed by disaster-management authorities.</p></div>
         <ul className="stack gap-4" style={{ listStyle: 'none', padding: 0 }}>

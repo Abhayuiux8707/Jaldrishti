@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BellOff, BookOpenCheck, Clock3, Map, MessageCircleQuestion, Phone, Plus, ShieldAlert, Users } from 'lucide-react';
+import { Siren, CloudRain, ArrowRight, BellOff, BookOpenCheck, Clock3, Map, MessageCircleQuestion, Phone, Plus, ShieldAlert, Users } from 'lucide-react';
 import { Button, Card, EmptyState, Skeleton } from '../../design/ui.jsx';
 import { listReports, getActiveAlerts } from '../../shared/api/client.js';
 import { navigate } from '../../shared/router.js';
@@ -39,13 +39,14 @@ export default function HomePage({ region, connectivity, outboxCount }) {
             {hasAlerts ? 'Read the alert details and follow instructions from local authorities.' : 'JALDRISHTI is not receiving official warnings yet, so “no alert” here does not mean your area is safe. Follow local authorities, radio and official channels.'}
           </p>
         </div>
-        <div className="hero-meta">
-          <span><Clock3 aria-hidden="true" />Rain: {rainText}</span>
-          <span><Users aria-hidden="true" />{nearby.status === 'ready' ? `${nearby.total} community report${nearby.total === 1 ? '' : 's'} in this area` : 'Community reports loading…'}</span>
+        <div className="now-strip">
+          <button type="button" className="now-tile" onClick={() => document.getElementById('rain-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><CloudRain size={18} aria-hidden="true" /><strong>{rain.status === 'ready' ? `${rainSummary(rain.points).total} mm` : '—'}</strong><span>{rainText}</span></button>
+          <button type="button" className="now-tile" onClick={() => navigate('reports')}><Users size={18} aria-hidden="true" /><strong>{nearby.status === 'ready' ? nearby.total : '—'}</strong><span>Reports in {region.label}</span></button>
+          <button type="button" className="now-tile" onClick={() => navigate('help')}><BellOff size={18} aria-hidden="true" /><strong>{hasAlerts ? alerts.items.length : 'None'}</strong><span>{hasAlerts ? 'Official alerts' : 'Alert feed not connected'}</span></button>
         </div>
-        <div className="row-wrap gap-3">
+        <div className="home-hero-actions">
           <Button variant="primary" size="lg" icon={Plus} onClick={() => navigate('report')}>Report what you see</Button>
-          <Button className="btn-ghost-light" size="lg" icon={Phone} onClick={() => navigate('help')}>Emergency numbers</Button>
+          <Button variant="danger" size="lg" icon={Siren} onClick={() => window.dispatchEvent(new Event('jaldrishti:sos'))}>SOS · Get help</Button>
         </div>
       </div>
     </section>
@@ -64,7 +65,7 @@ export default function HomePage({ region, connectivity, outboxCount }) {
 
     <div className="home-grid">
       <div className="stack gap-5">
-        <RainOutlook region={region} rain={rain} />
+        <div id="rain-card" style={{ scrollMarginTop: 80 }}><RainOutlook region={region} rain={rain} /></div>
         <section className="stack gap-3" aria-labelledby="nearby-title">
           <div className="section-head"><h2 id="nearby-title" className="t-h3">Recent reports near you</h2><Button variant="ghost" size="sm" iconRight={ArrowRight} onClick={() => navigate('reports')}>See all</Button></div>
           {nearby.status === 'loading' && [0, 1].map((i) => <Card key={i} pad><Skeleton height={56} /></Card>)}

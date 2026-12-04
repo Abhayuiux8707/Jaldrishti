@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, CloudRain, Database, Send, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { BookOpen, CloudRain, Database, Mic, Send, Sparkles, Square, Volume2, VolumeX } from 'lucide-react';
+import { speak, stopSpeaking, useListener, canListen } from '../../shared/voice.js';
+import { usePrefs } from '../../shared/prefs.jsx';
 import { Callout } from '../../design/ui.jsx';
 import { HAZARDS, EMERGENCY_NUMBERS, FAQ } from '../content/guidance.js';
 import { useReportsStore } from '../../shared/offline/store.js';
@@ -25,12 +27,13 @@ function answer(question, { rain, region, mine }) {
     const m = mine[0]; const v = VERIFICATION[m.verification_state] ?? VERIFICATION.unverified;
     return { text: `Your latest report ${m.report_number} is “${v.label}”. ${v.help} You have ${mine.length} report${mine.length > 1 ? 's' : ''} on this device.`, sources: [{ icon: Database, label: 'JALDRISHTI server · last checked status' }], action: { label: 'Open My reports', to: 'mine' } };
   }
+  if (/hospital|clinic|doctor|shelter|nearest|where.*(go|help)/.test(q)) return { text: 'Open “Find help” on the map to see the nearest hospitals, police, fire stations and shelters from OpenStreetMap, with directions.', sources: [{ icon: Database, label: 'OpenStreetMap' }], action: { label: 'Find help near me', to: 'map' } };
   if (/number|call|helpline|emergency|112|police/.test(q)) return { text: EMERGENCY_NUMBERS.map((n) => `${n.number} — ${n.label} (${n.where})`).join('\n'), list: true, sources: [{ icon: BookOpen, label: 'Help · publicly listed numbers' }] };
   const hazard = /landslide|slope|rockfall|debris|mud/.test(q) ? 'landslide' : /flash/.test(q) ? 'flash-flood' : /flood|water|river|stream/.test(q) ? 'flood' : /rain/.test(q) ? 'heavy-rain' : null;
   if (hazard) {
     const h = HAZARDS.find((x) => x.id === hazard);
     const phase = /sign|warning|before|prepare|kit|plan/.test(q) ? 'before' : phaseWords.after.test(q) ? 'after' : 'during';
-    return { text: `${h.label} — ${phase}:`, bullets: h.phases[phase], sources: [{ icon: BookOpen, label: `Prepare › ${h.label} › ${phase}` }], action: { label: 'Open full guide', to: 'prepare' } };
+    return { text: `${h.label} — ${phase}:`, bullets: h.phases[phase].map((x) => `${x.t} — ${x.d}`), sources: [{ icon: BookOpen, label: `Prepare › ${h.label} › ${phase}` }], action: { label: 'Open full guide', to: 'prepare' } };
   }
   const faq = FAQ.find((f) => f.q.toLowerCase().split(/\W+/).filter((w) => w.length > 4).some((w) => q.includes(w)));
   if (faq) return { text: faq.a, sources: [{ icon: BookOpen, label: `Help › ${faq.q}` }] };
@@ -40,35 +43,52 @@ function answer(question, { rain, region, mine }) {
 export default function AssistantPage({ region }) {
   const rain = useRain(region);
   const { mine } = useReportsStore();
-  const [messages, setMessages] = useState([{ role: 'bot', text: `Ask about rain in ${region.label}, what to do in a flood or landslide, or your report’s status.`, sources: [] }]);
+  const { language } = usePrefs();
+  const [messages, setMessages] = useState([{ role: 'bot', text: `Hi — tap the circle and ask me about rain in ${region.label}, what to do in a flood or landslide, or your report.`, sources: [] }]);
   const [draft, setDraft] = useState('');
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [speaking, setSpeaking] = useState(false);
   const endRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [messages]);
+  useEffect(() => () => stopSpeaking(), []);
 
-  function ask(text) {
+  const ask = useCallback((text, spoken) => {
     const q = text.trim(); if (!q) return;
-    setMessages((m) => [...m, { role: 'user', text: q }, { role: 'bot', ...answer(q, { rain, region, mine }) }]);
+    const reply = answer(q, { rain, region, mine });
+    setMessages((m) => [...m, { role: 'user', text: q, spoken }, { role: 'bot', ...reply }]);
     setDraft('');
-  }
+    if (voiceOn && (spoken || speaking)) { setSpeaking(true); speak([reply.text, ...(reply.bullets ?? [])].join('. '), language, () => setSpeaking(false)); }
+  }, [rain, region, mine, voiceOn, language, speaking]);
+  const listener = useListener({ lang: language, onFinal: (t) => ask(t, true) });
+  const listening = listener.state === 'listening';
+  const status = listening ? (listener.interim || 'Listening…') : speaking ? 'Speaking…' : listener.state === 'error' ? 'Microphone unavailable — check permission, or type below.' : canListen ? 'Tap to talk' : 'Voice isn’t supported in this browser — type below.';
 
   return <div className="stack gap-5" style={{ maxWidth: 760 }}>
-    <PageHead eyebrow="Assistant" title="Ask JALDRISHTI" />
-    <Callout tone="brand" icon={Sparkles}>Answers come only from JALDRISHTI’s safety guide and live data, with the source shown. It cannot see your surroundings or issue instructions — follow local authorities.</Callout>
-    <div className="chip-row">{SUGGESTIONS.map((s) => <button type="button" key={s} className="chip" onClick={() => ask(s)}>{s}</button>)}</div>
+    <PageHead eyebrow="Assistant" title="Ask JALDRISHTI" action={<button type="button" className="icon-btn outlined" aria-pressed={voiceOn} aria-label={voiceOn ? 'Mute spoken answers' : 'Speak answers aloud'} onClick={() => { setVoiceOn((v) => !v); stopSpeaking(); setSpeaking(false); }}>{voiceOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}</button>} />
+    <div className="stack gap-3" style={{ padding: 'var(--s-6) 0 var(--s-2)' }}>
+      <button type="button" className={`agent-orb ${listening ? 'is-listening' : ''} ${speaking ? 'is-speaking' : ''}`} style={{ '--lvl': listener.level }} disabled={!canListen}
+        aria-label={listening ? 'Stop listening' : 'Talk to the assistant'} onClick={() => { if (speaking) { stopSpeaking(); setSpeaking(false); } if (listening) listener.stop(); else listener.start(); }}>
+        {listening ? <Square aria-hidden="true" /> : <Mic aria-hidden="true" />}
+      </button>
+      <p className="agent-state" aria-live="polite">{status}</p>
+    </div>
+    <Callout tone="brand" icon={Sparkles}>Answers come only from JALDRISHTI’s safety guide and live data, with the source shown. It never says an area is safe and can’t see your surroundings — follow local authorities.</Callout>
+    <div className="chip-row">{SUGGESTIONS.map((x) => <button type="button" key={x} className="chip" onClick={() => ask(x)}>{x}</button>)}</div>
     <div className="chat-log" role="log" aria-live="polite">
-      {messages.map((m, i) => m.role === 'user' ? <div key={i} className="bubble bubble-user">{m.text}</div> : <div key={i} className="bubble bubble-bot stack gap-2">
+      {messages.map((m, i) => m.role === 'user' ? <div key={i} className="bubble bubble-user">{m.spoken && <Mic size={12} aria-hidden="true" style={{ marginRight: 4, verticalAlign: '-1px' }} />}{m.text}</div> : <div key={i} className="bubble bubble-bot stack gap-2">
         <div style={{ whiteSpace: m.list ? 'pre-line' : undefined }}>{m.text}</div>
         {m.bullets && <ul>{m.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
         {(m.sources?.length > 0 || m.action) && <div className="row-wrap gap-2" style={{ marginTop: 4 }}>
-          {m.sources?.map((s) => <span key={s.label} className="source-chip"><s.icon aria-hidden="true" />{s.label}</span>)}
+          {m.sources?.map((x) => <span key={x.label} className="source-chip"><x.icon aria-hidden="true" />{x.label}</span>)}
           {m.action && <button type="button" className="btn btn-sm btn-soft" onClick={() => navigate(m.action.to)}>{m.action.label}</button>}
+          <button type="button" className="btn btn-sm btn-ghost" aria-label="Read this answer aloud" onClick={() => { setSpeaking(true); speak([m.text, ...(m.bullets ?? [])].join('. '), language, () => setSpeaking(false)); }}><Volume2 aria-hidden="true" /></button>
         </div>}
       </div>)}
       <div ref={endRef} />
     </div>
     <form className="composer" onSubmit={(e) => { e.preventDefault(); ask(draft); }}>
       <label htmlFor="ask" className="sr-only">Your question</label>
-      <input id="ask" className="input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask a question…" autoComplete="off" />
+      <input id="ask" className="input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Or type a question…" autoComplete="off" />
       <button type="submit" className="btn btn-primary" aria-label="Send question"><Send aria-hidden="true" /></button>
     </form>
   </div>;

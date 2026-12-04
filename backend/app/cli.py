@@ -74,16 +74,35 @@ def demo_clear(_args):
     print(f"Removed {count} demo reports.")
 
 
-def ingest_regions(_args):
+REGION_BOXES = {"Chamoli": (78.9, 29.9, 80.2, 31.1), "Dhemaji": (93.9, 27.1, 95.6, 27.95), "Sindhupalchok": (85.3, 27.55, 86.1, 28.3)}
+
+
+def ingest_regions(args):
+    """Fetch Open-Meteo forecasts on an n x n grid over each pilot district, so maps can show where rain is expected."""
     from app.ingestion.runner import ingest_open_meteo
-    regions = {"Chamoli": (30.40, 79.32), "Dhemaji": (27.48, 94.58), "Sindhupalchok": (27.95, 85.69)}
+    n = max(1, min(args.grid, 6))
     with SessionLocal() as db:
-        for name, (lat, lon) in regions.items():
-            try:
-                result = asyncio.run(ingest_open_meteo(db, lat, lon))
-                print(f"{name}: {result['status']}, {result['records_accepted']} forecast values")
-            except Exception as exc:  # network or provider failure is recorded in source health
-                print(f"{name}: failed ({type(exc).__name__})")
+        for name, (w, s_, e, n_) in REGION_BOXES.items():
+            ok = values = 0
+            for i in range(n):
+                for j in range(n):
+                    lat = round(s_ + (n_ - s_) * (i + 0.5) / n, 3); lon = round(w + (e - w) * (j + 0.5) / n, 3)
+                    try:
+                        result = asyncio.run(ingest_open_meteo(db, lat, lon)); ok += 1; values += result["records_accepted"]
+                    except Exception as exc:  # recorded in source health
+                        print(f"  {name} {lat},{lon}: failed ({type(exc).__name__})")
+            print(f"{name}: {ok}/{n * n} grid points, {values} forecast values")
+
+
+def fetch_help(_args):
+    """Pre-load OpenStreetMap help points for the pilot districts into the API cache."""
+    from app.api.v1.help_points import help_points
+    for name, (w, s_, e, n_) in REGION_BOXES.items():
+        try:
+            r = help_points(west=w, south=s_, east=e, north=n_, refresh=True)
+            print(f"{name}: {len(r['data']['points'])} help points ({'cached copy' if r.get('stale') else 'fresh from ' + r['data']['provider']})")
+        except Exception as exc:
+            print(f"{name}: unavailable ({getattr(exc, 'detail', exc)})")
 
 
 def main():
@@ -95,7 +114,10 @@ def main():
     user.set_defaults(func=create_user)
     sub.add_parser("demo-seed").set_defaults(func=demo_seed)
     sub.add_parser("demo-clear").set_defaults(func=demo_clear)
-    sub.add_parser("ingest-regions", help="Fetch Open-Meteo forecasts for the three pilot districts").set_defaults(func=ingest_regions)
+    ir = sub.add_parser("ingest-regions", help="Fetch Open-Meteo forecasts for the three pilot districts")
+    ir.add_argument("--grid", type=int, default=4, help="Points per side (default 4 = 16 points per district)")
+    ir.set_defaults(func=ingest_regions)
+    sub.add_parser("fetch-help-points", help="Cache OpenStreetMap hospitals, police, fire stations and shelters for the pilot districts").set_defaults(func=fetch_help)
     args = parser.parse_args()
     if engine.dialect.name == "sqlite":
         Base.metadata.create_all(engine)

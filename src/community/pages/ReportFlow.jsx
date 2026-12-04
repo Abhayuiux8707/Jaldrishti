@@ -1,6 +1,10 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, CloudOff, Crosshair, ListChecks, LocateFixed, MapPin, MousePointerClick, PencilLine, Send, TriangleAlert } from 'lucide-react';
+import { Sparkles, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, CloudOff, Crosshair, ListChecks, LocateFixed, MapPin, MousePointerClick, PencilLine, Send, TriangleAlert } from 'lucide-react';
 import { Badge, Button, Callout, Card, Field, Segmented } from '../../design/ui.jsx';
+import SeverityDial from '../../design/SeverityDial.jsx';
+import VoiceButton from '../../design/VoiceButton.jsx';
+import { Visual } from '../../design/illustrations.jsx';
+import { suggestCategory } from '../../shared/ai/classify.js';
 import { CATEGORIES, SEVERITY, categoryOf } from '../../shared/domain.js';
 import { enqueue, flushOutbox } from '../../shared/offline/store.js';
 import { usePrefs } from '../../shared/prefs.jsx';
@@ -25,6 +29,14 @@ export default function ReportFlow({ region }) {
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
   const [sending, setSending] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
+
+  function heard(text) {
+    setDescription((d) => (d ? `${d} ${text}` : text));
+    const s = suggestCategory(text);
+    setSuggestion(s);
+    if (s && !category) { setCategory(s.category); setErrors({}); }
+  }
 
   function locate() {
     setMethod('gps');
@@ -84,17 +96,21 @@ export default function ReportFlow({ region }) {
 
     {step === 0 && <fieldset style={{ border: 0, padding: 0, margin: 0 }} className="stack gap-5">
       <legend className="sr-only">Incident type</legend>
-      <div className="choice-grid">{CATEGORIES.map((item) => <label key={item.value} className="choice">
+      <div className="voice-card">
+        <VoiceButton onText={heard} label="Tap and say what you see" size="lg" />
+        {description && step === 0 && <p className="t-sm">“{description}”</p>}
+        {suggestion && <span className="ai-chip"><Sparkles aria-hidden="true" />Suggested: <strong>{categoryOf(suggestion.category).label}</strong> · heard “{suggestion.matched.join('”, “')}” — change it below if wrong</span>}
+      </div>
+      <div className="choice-grid">{CATEGORIES.map((item) => <label key={item.value} className="choice choice-visual">
         <input type="radio" name="category" value={item.value} checked={category === item.value} onChange={() => { setCategory(item.value); setErrors({}); }} />
-        <span className="choice-icon"><item.icon aria-hidden="true" /></span>
-        <span className="stack gap-1"><span className="choice-label">{item.label}</span><span className="t-xs t-muted">{item.hint}</span></span>
+        <Visual scene={item.value} photo={`categories/${item.value}.jpg`} className="choice-art" alt="" />
+        <span className="stack gap-1" style={{ padding: '0 var(--s-3) var(--s-3)' }}><span className="choice-label row gap-2"><item.icon size={16} aria-hidden="true" />{item.label}</span><span className="t-xs t-muted">{item.hint}</span></span>
         <span className="choice-check" aria-hidden="true"><Check /></span>
       </label>)}</div>
       {errors.category && <span className="field-error" role="alert">{errors.category}</span>}
-      <div className="stack gap-2">
-        <span className="field-label" id="sev-label">How serious does it look? <span className="t-muted" style={{ fontWeight: 400 }}>· optional</span></span>
-        <Segmented label="How serious does it look" value={severity} onChange={setSeverity} options={SEVERITY.map((s) => ({ value: s.value, label: s.label }))} />
-        <span className="field-hint">Your impression only. Reviewers make the assessment.</span>
+      <div className="stack gap-3">
+        <span className="field-label">How serious does it look? <span className="t-muted" style={{ fontWeight: 400 }}>· optional</span></span>
+        <SeverityDial value={severity} onChange={setSeverity} />
       </div>
     </fieldset>}
 
@@ -132,6 +148,7 @@ export default function ReportFlow({ region }) {
       <Field label="What else should reviewers know?" optional hint="Water depth, people affected, whether it is getting worse. Avoid names and phone numbers.">
         <textarea className="textarea" value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Water is knee-deep on the road and still rising." />
       </Field>
+      <VoiceButton onText={(t) => setDescription((d) => (d ? `${d} ${t}` : t))} label="Or say it instead" />
       <div className="stack gap-2">
         <span className="field-label">When did you see it?</span>
         <Segmented label="When did you see it" value={when} onChange={setWhen} options={[{ value: 'now', label: 'Just now' }, { value: 'earlier', label: 'Earlier' }]} />

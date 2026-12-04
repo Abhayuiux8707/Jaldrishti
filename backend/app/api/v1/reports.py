@@ -22,7 +22,7 @@ def report_record(report: Report, include_coordinates: bool = False) -> dict:
     if not include_coordinates:
         data["latitude"] = data["longitude"] = None
         if report.location_precision not in {"area_label", "unknown"}:
-            data["location_name"] = "Precise location is restricted"
+            data["location_name"] = f"Near {report.district}" if report.district else "Approximate location"
     return data
 
 

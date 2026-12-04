@@ -11,7 +11,7 @@ def _utc(value):
         return value.replace(tzinfo=timezone.utc)
     return value
 
-CATEGORIES = {"flooding", "flash-flood", "rising-water", "landslide", "blocked-road", "infrastructure", "heavy-rainfall-impact", "other"}
+CATEGORIES = {"flooding", "flash-flood", "rising-water", "landslide", "blocked-road", "infrastructure", "heavy-rainfall-impact", "people-at-risk", "other"}
 
 
 class ReportCreate(BaseModel):

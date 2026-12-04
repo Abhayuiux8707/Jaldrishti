@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, CloudRain, Gauge, MapPin, MessageSquare, Mountain, Search, Siren, Users, UserPlus } from 'lucide-react';
+import { Sparkles, ArrowLeft, CloudRain, Gauge, MapPin, MessageSquare, Mountain, Search, Siren, Users, UserPlus } from 'lucide-react';
 import { Badge, Button, Callout, Card, CardHeader, Dialog, EmptyState, Field, Select, Skeleton, Tabs, useToast } from '../../design/ui.jsx';
 import { BarChart } from '../../design/charts.jsx';
 import { OPERATIONAL, SEVERITY, TRANSITIONS, VERIFICATION, categoryOf, formatDateTime, formatTime, timeAgo } from '../../shared/domain.js';
@@ -94,8 +94,8 @@ function CaseFile({ id, ctx, onChanged }) {
           <MapView height={300} theme={ctx.theme} center={[r.latitude, r.longitude]} zoom={11}
             markers={reportMarkers([r], r.id)} label="Report location" /></Card>}
         <Card><CardHeader title="History" />
-          <div className="card-body">{timeline.length ? <ol className="timeline">{timeline.map((t) => <li key={t.id}><span className="t-sm t-strong">{t.kind === 'note' ? `Note by ${t.author}` : t.kind === 'assign' ? `Assigned to ${t.team}` : `${t.dimension === 'verification' ? 'Review' : t.dimension === 'operational' ? 'Response' : 'Delivery'}: ${(VERIFICATION[t.new_status] ?? OPERATIONAL[t.new_status])?.label ?? t.new_status}`}</span>
-            <span className="t-sm t-secondary">{t.kind === 'note' ? t.body : t.kind === 'assign' ? (t.note || `by ${t.assigned_by}`) : t.reason}</span><span className="t-xs t-muted">{t.kind === 'status' ? `${t.changed_by} · ` : ''}{formatDateTime(t.created_at)}</span></li>)}</ol> : <span className="t-sm t-muted">No history.</span>}</div></Card>
+          <div className="card-body">{timeline.length ? <ol className="timeline">{timeline.map((t) => <li key={t.id}><span className={`timeline-dot tone-${t.kind === 'note' ? 'info' : t.kind === 'assign' ? 'brand' : ((VERIFICATION[t.new_status] ?? OPERATIONAL[t.new_status])?.tone ?? 'success')}`}>{t.kind === 'note' ? <MessageSquare aria-hidden="true" /> : t.kind === 'assign' ? <Users aria-hidden="true" /> : <Gauge aria-hidden="true" />}</span><div className="stack gap-1"><span className="t-sm t-strong">{t.kind === 'note' ? `Note by ${t.author}` : t.kind === 'assign' ? `Assigned to ${t.team}` : `${t.dimension === 'verification' ? 'Review' : t.dimension === 'operational' ? 'Response' : 'Delivery'}: ${(VERIFICATION[t.new_status] ?? OPERATIONAL[t.new_status])?.label ?? t.new_status}`}</span>
+            <span className="t-sm t-secondary">{t.kind === 'note' ? t.body : t.kind === 'assign' ? (t.note || `by ${t.assigned_by}`) : t.reason}</span><span className="t-xs t-muted">{t.kind === 'status' ? `${t.changed_by} · ` : ''}{formatDateTime(t.created_at)}</span></div></li>)}</ol> : <span className="t-sm t-muted">No history.</span>}</div></Card>
       </div>
       <div className="stack gap-5">
         <Card><CardHeader title="Evidence signals" subtitle={d.context.note} />
@@ -109,6 +109,13 @@ function CaseFile({ id, ctx, onChanged }) {
         {d.context.nearby_reports.length > 0 && <Card><CardHeader title="Nearby reports" />
           <div>{d.context.nearby_reports.map((n) => <button key={n.id} type="button" className="list-item" onClick={() => navigate(`ops/queue/${n.id}`)} style={{ padding: 'var(--s-3) var(--s-5)' }}>
             <span className="stack grow"><span className="t-sm t-strong">{categoryOf(n.category).label} · {n.distance_km} km</span><span className="t-xs t-muted">{n.report_number} · {timeAgo(n.created_at)}</span></span><StateBadge map={VERIFICATION} value={n.verification_state} /></button>)}</div></Card>}
+        <Card><CardHeader title={<span className="row gap-2"><Sparkles size={16} aria-hidden="true" style={{ color: '#7c3aed' }} />Possible duplicates</span>} subtitle="Suggested by text, distance and time matching. You decide." />
+          <div className="card-body">{d.context.similar_reports?.length ? d.context.similar_reports.map((m) => <div key={m.id} className="similar">
+            <div className="row between gap-2"><button type="button" className="back-link" style={{ minHeight: 0, color: 'var(--accent-text)' }} onClick={() => navigate(`ops/queue/${m.id}`)}>{categoryOf(m.category).label} · {m.report_number}</button><span className="t-sm t-strong t-num">{Math.round(m.score * 100)}%</span></div>
+            <div className="score-bar" aria-hidden="true"><span style={{ width: `${m.score * 100}%` }} /></div>
+            <span className="t-xs t-muted">{m.reasons.join(' · ')}</span>
+            {m.description && <span className="t-sm t-secondary">“{m.description}”</span>}
+          </div>) : <span className="t-sm t-muted">No similar reports in the last 7 days.</span>}</div></Card>
         {d.verification_records.length > 0 && <Card><CardHeader title="Review records" /><div className="card-body stack gap-3">{d.verification_records.map((v) => <div key={v.id} className="stack gap-1"><span className="row gap-2"><StateBadge map={VERIFICATION} value={v.result} /><span className="t-xs t-muted">{v.reviewer} · {timeAgo(v.created_at)}</span></span><span className="t-sm">{METHODS.find((m) => m.value === v.method)?.label ?? v.method}{v.notes ? ` — ${v.notes}` : ''}</span></div>)}</div></Card>}
       </div>
     </div>

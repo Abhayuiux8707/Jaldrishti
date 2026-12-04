@@ -1,5 +1,7 @@
-import React, { Suspense, lazy, useEffect, useRef } from 'react';
-import { BookOpenCheck, CloudOff, Droplets, Home, LifeBuoy, ListChecks, Map, MapPin, MessageCircleQuestion, Plus, Settings, Wifi, WifiOff } from 'lucide-react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import SosSheet from './components/SosSheet.jsx';
+import { LogoMark } from '../design/Logo.jsx';
+import { BookOpenCheck, CloudOff, Droplets, Home, LifeBuoy, ListChecks, Map, MapPin, MessageCircleQuestion, Plus, Settings, Wifi, WifiOff, Siren, Mic } from 'lucide-react';
 import { useRoute, navigate } from '../shared/router.js';
 import { usePrefs } from '../shared/prefs.jsx';
 import { regionOf } from '../shared/domain.js';
@@ -21,11 +23,11 @@ const MapPage = lazy(() => import('./pages/MapPage.jsx'));
 const TABS = [
   { path: '', label: 'Home', icon: Home },
   { path: 'map', label: 'Map', icon: Map },
-  { path: 'report', label: 'Report', icon: Plus, primary: true },
+  { path: 'sos', label: 'SOS', icon: Siren, sos: true },
+  { path: 'report', label: 'Report', icon: Plus },
   { path: 'prepare', label: 'Prepare', icon: BookOpenCheck },
-  { path: 'mine', label: 'My reports', icon: ListChecks },
 ];
-const DESKTOP = [...TABS.filter((t) => !t.primary), { path: 'reports', label: 'Community', icon: Droplets }, { path: 'help', label: 'Help', icon: LifeBuoy }];
+const DESKTOP = [{ path: '', label: 'Home', icon: Home }, { path: 'map', label: 'Map', icon: Map }, { path: 'report', label: 'Report', icon: Plus }, { path: 'prepare', label: 'Prepare', icon: BookOpenCheck }, { path: 'reports', label: 'Community', icon: Droplets }, { path: 'mine', label: 'My reports', icon: ListChecks }];
 
 export function ConnectivityPill({ connectivity, outboxCount }) {
   const { device, server } = connectivity;
@@ -47,6 +49,9 @@ export default function CommunityApp() {
   const region = regionOf(prefs.region);
   const [section, id] = route;
   const current = section ?? '';
+  const [sos, setSos] = useState(false);
+  useEffect(() => { const o = () => setSos(true); window.addEventListener('jaldrishti:sos', o); return () => window.removeEventListener('jaldrishti:sos', o); }, []);
+  useEffect(() => { if (current === 'sos') { setSos(true); navigate(''); } }, [current]);
 
   useEffect(() => { window.scrollTo(0, 0); mainRef.current?.focus({ preventScroll: true }); }, [current, id]);
 
@@ -71,7 +76,7 @@ export default function CommunityApp() {
     <header className="c-top">
       <div className="c-top-inner">
         <button type="button" className="brand" onClick={() => navigate('')} aria-label="JALDRISHTI home">
-          <span className="brand-mark" aria-hidden="true"><Droplets /></span>
+          <LogoMark size={38} variant="community" />
           <span><span className="brand-name">JALDRISHTI</span><span className="brand-sub">Community</span></span>
         </button>
         <nav className="c-desktop-nav" aria-label="Main">
@@ -79,7 +84,8 @@ export default function CommunityApp() {
         </nav>
         <div className="grow" />
         <button type="button" className="area-pill" onClick={() => navigate('settings')} aria-label={`Area: ${region.label}, ${region.region}. Change in settings`}><MapPin aria-hidden="true" />{region.label}</button>
-        <IconButton icon={MessageCircleQuestion} label="Ask the assistant" onClick={() => navigate('assistant')} />
+        <button type="button" className="sos-top" onClick={() => setSos(true)}><Siren aria-hidden="true" />SOS</button>
+        <IconButton icon={Mic} label="Talk to the assistant" onClick={() => navigate('assistant')} />
         <IconButton icon={Settings} label="Settings" onClick={() => navigate('settings')} />
       </div>
     </header>
@@ -87,10 +93,12 @@ export default function CommunityApp() {
       <Suspense fallback={<div className="skeleton" style={{ height: 420, borderRadius: 16 }} />}>{page}</Suspense>
     </main>
     <nav className="c-bottom" aria-label="Main">
-      {TABS.map((t) => <button type="button" key={t.path} className={`c-tab ${t.primary ? 'c-tab-report' : ''}`} aria-current={isActive(t.path) ? 'page' : undefined} onClick={() => navigate(t.path)}>
-        {t.primary ? <span className="fab" aria-hidden="true"><t.icon /></span> : <t.icon aria-hidden="true" />}
-        <span>{t.label}</span>
+      {TABS.map((t) => t.sos ? <button type="button" key="sos" className="c-tab c-tab-sos" onClick={() => setSos(true)} aria-label="SOS — get help now">
+        <span className="sos-fab" aria-hidden="true"><span className="sos-fab-pulse" />SOS</span>
+      </button> : <button type="button" key={t.path} className="c-tab" aria-current={isActive(t.path) ? 'page' : undefined} onClick={() => navigate(t.path)}>
+        <t.icon aria-hidden="true" /><span>{t.label}</span>
       </button>)}
     </nav>
+    <SosSheet open={sos} onClose={() => setSos(false)} region={region} />
   </div>;
 }

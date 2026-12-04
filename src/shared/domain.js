@@ -1,6 +1,6 @@
 import {
   AlertOctagon, CheckCircle2, CircleDashed, CircleDot, CloudRain, Construction, Copy, Eye, HelpCircle, Inbox, Mountain, MoreHorizontal,
-  Radio, ShieldCheck, ShieldQuestion, ShieldX, Siren, TrendingUp, Truck, Waves, Ban, Archive, Clock3, Send, CloudOff, Save, AlertTriangle,
+  Radio, ShieldCheck, ShieldQuestion, ShieldX, Siren, TrendingUp, Truck, Waves, Ban, Archive, Clock3, Send, CloudOff, Save, AlertTriangle, LifeBuoy,
 } from 'lucide-react';
 
 export const CATEGORIES = [
@@ -11,6 +11,7 @@ export const CATEGORIES = [
   { value: 'blocked-road', label: 'Blocked road', short: 'Road blocked', icon: Ban, hint: 'Route impassable or unsafe' },
   { value: 'infrastructure', label: 'Damaged bridge or building', short: 'Infrastructure', icon: Construction, hint: 'Bridges, embankments, power, buildings' },
   { value: 'heavy-rainfall-impact', label: 'Heavy rain impact', short: 'Heavy rain', icon: CloudRain, hint: 'Drains overflowing, waterlogging' },
+  { value: 'people-at-risk', label: 'People in danger', short: 'People at risk', icon: LifeBuoy, hint: 'Someone trapped, injured or cut off' },
   { value: 'other', label: 'Something else', short: 'Other', icon: MoreHorizontal, hint: 'Any other hazard' },
 ];
 export const categoryOf = (value) => CATEGORIES.find((c) => c.value === value) ?? CATEGORIES.at(-1);

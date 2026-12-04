@@ -6,8 +6,8 @@ Two apps share one codebase:
 
 | App | URL (local) | For |
 | --- | --- | --- |
-| Community app | `http://localhost:5173/` | The public: report hazards, follow reports, see rain forecasts and maps, prepare, get help |
-| Authority console | `http://localhost:5173/#/ops` | Reviewers and coordinators: review queue, evidence, incident board, live map, data sources, audit log |
+| Community app (phone) | `http://localhost:5173/` | The public: one-tap SOS, report hazards (by voice too), rain clock, assistive maps, illustrated safety guide, voice assistant |
+| Command dashboard (desktop) | `http://localhost:5173/ops/` | Officials: review queue with evidence and suggested duplicates, hotspots, incident board, live map, data sources, audit log |
 
 ## Principles built into the product
 
@@ -49,6 +49,23 @@ npm install
 npm run dev
 ```
 
+## Open the community app on your phone
+
+Your phone and computer must be on the same Wi-Fi.
+
+1. Start the API as above (`npm run dev:api`).
+2. In a second terminal, start the web app in phone mode. This serves it over HTTPS, which phones require for GPS and the microphone:
+
+```powershell
+npm run dev:phone
+```
+
+3. Vite prints a **Network** address such as `https://192.168.1.7:5173/`. Open it on your phone.
+4. The phone warns that the certificate is self-signed. Tap **Advanced → Proceed**. This is expected for local testing.
+5. Optional: from the browser menu, choose **Add to Home screen** so it opens full screen like an app.
+
+The dashboard is at the same address with `/ops/` on the end. If Windows Firewall asks, allow Node.js on **private** networks.
+
 ## Useful commands
 
 Run these from the `backend` folder.
@@ -59,10 +76,16 @@ Run these from the `backend` folder.
 .\.venv\Scripts\python.exe -m app.cli create-user --email you@example.org --name "Your Name" --role coordinator
 ```
 
-**Fetch real rain forecasts** for Chamoli, Dhemaji and Sindhupalchok:
+**Fetch real rain forecasts** on a 4 × 4 grid over Chamoli, Dhemaji and Sindhupalchok (this powers the rain maps and the rain clock):
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.cli ingest-regions
+```
+
+**Fetch hospitals, police, fire stations and shelters** from OpenStreetMap for the "Find help" map. The API also fetches these on demand and caches them:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli fetch-help-points
 ```
 
 **Add or remove the 9 labelled demo reports:**
@@ -80,6 +103,20 @@ Run these from the `backend` folder.
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
+
+## Assistive intelligence (and its limits)
+
+Everything below runs on transparent rules or classic algorithms. Each result shows why it was suggested, and a person always decides.
+
+- **Hazard-type suggestion.** The report screen suggests a hazard type from what someone types or says, in English, Hindi or Hinglish keywords. It runs on the phone and shows which words it matched.
+- **Duplicate detection.** For officials: TF-IDF text similarity combined with distance, time and category. It shows a score and its reasons.
+- **Hotspots.** DBSCAN clustering on the live map (3 or more reports within 30 km).
+- **Voice.** Speech-to-text and read-aloud use the browser's speech engines. On Android Chrome, the phone's speech service does the recognition.
+- **What it never does.** No risk score, no automatic verification, and nothing ever says an area is safe.
+
+## Photos
+
+Illustrations are drawn in code and work offline. To use real photos instead, put them in `public/images/`. The exact file names are listed in [public/images/README.md](public/images/README.md).
 
 ## Roles
 

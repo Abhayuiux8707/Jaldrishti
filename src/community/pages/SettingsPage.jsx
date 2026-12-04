@@ -4,7 +4,7 @@ import { Button, Callout, Card, Field, Segmented, Select } from '../../design/ui
 import { REGIONS } from '../../shared/domain.js';
 import { LANGUAGES, usePrefs } from '../../shared/prefs.jsx';
 import { clearLocalReports } from '../../shared/offline/store.js';
-import { navigate } from '../../shared/router.js';
+import { openOps } from '../../shared/router.js';
 import { PageHead } from '../components/parts.jsx';
 
 export default function SettingsPage() {
@@ -33,6 +33,6 @@ export default function SettingsPage() {
       </ul>
       <Button variant="ghost" icon={Trash2} onClick={() => { if (window.confirm('Remove your report list and unsent reports from this device? Reports already received stay on the server.')) clearLocalReports(); }}>Clear my reports from this device</Button>
     </div></Card>
-    <Callout tone="neutral" icon={Lock}>Work for a disaster-management authority? <button type="button" className="back-link" style={{ display: 'inline', minHeight: 0, color: 'var(--accent-text)' }} onClick={() => navigate('ops')}>Open the authority console</button></Callout>
+    <Callout tone="neutral" icon={Lock}>Work for a disaster-management authority? <button type="button" className="back-link" style={{ display: 'inline', minHeight: 0, color: 'var(--accent-text)' }} onClick={openOps}>Open the authority console</button></Callout>
   </div>;
 }

@@ -1,0 +1,11 @@
+{
+  "name": "JALDRISHTI",
+  "short_name": "JALDRISHTI",
+  "description": "Community flood and landslide reporting",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f9fb",
+  "theme_color": "#0b5672",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

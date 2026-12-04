@@ -1,6 +1,7 @@
 /** Single API boundary for both apps. Every function returns server data unchanged in meaning. */
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api/v1').replace(/\/$/, '');
-const ORIGIN = new URL(API_BASE).origin;
+// Same-origin by default: the dev server (and production reverse proxy) forwards /api and /health to FastAPI.
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/, '');
+const ORIGIN = API_BASE.startsWith('http') ? new URL(API_BASE).origin : '';
 const TOKEN_KEY = 'jaldrishti.ops.session';
 
 export class ApiError extends Error {
@@ -66,3 +67,19 @@ export const opsNote = (id, body) => request(`/authority/incidents/${encodeURICo
 export const opsAudit = (limit = 100) => request(`/authority/audit?limit=${limit}`, { auth: true });
 export const opsSourceRuns = (id) => request(`/sources/${encodeURIComponent(id)}/runs?limit=20`, { auth: true });
 export const opsIngest = (id, latitude, longitude) => request(`/sources/${encodeURIComponent(id)}/ingest`, { method: 'POST', body: { latitude, longitude }, auth: true, timeoutMs: 45000 });
+export const getRainGrid = (bounds, hours = 24) => request(`/environmental-data/grid?${qs({ variable: 'precipitation', hours, ...bounds })}`);
+
+/* Help points (hospitals, police, fire stations, shelters) from OpenStreetMap, fetched and cached by our API
+   so they load fast on phones and survive Overpass outages. Also cached on the device for offline use. */
+export async function getHelpPoints(bounds) {
+  const key = `jaldrishti.help.${[bounds.south, bounds.west, bounds.north, bounds.east].join(',')}`;
+  try {
+    const r = await request(`/help-points?${qs(bounds)}`, { timeoutMs: 45000 });
+    const payload = { points: r.data.points, fetchedAt: r.data.fetched_at };
+    try { localStorage.setItem(key, JSON.stringify(payload)); } catch { /* optional */ }
+    return { ...payload, cached: Boolean(r.stale) };
+  } catch (error) {
+    try { const cached = JSON.parse(localStorage.getItem(key)); if (cached) return { ...cached, cached: true }; } catch { /* ignore */ }
+    throw error;
+  }
+}

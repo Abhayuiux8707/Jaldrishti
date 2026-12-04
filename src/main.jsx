@@ -5,6 +5,7 @@ import './design/tokens.css';
 import './design/base.css';
 import './design/components.css';
 import './design/layout.css';
+import './design/features.css';
 import { PrefsProvider } from './shared/prefs.jsx';
 import { ToastProvider } from './design/ui.jsx';
 import App from './app/App.jsx';
