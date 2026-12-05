@@ -467,3 +467,24 @@ button.alert-notice { cursor: pointer; }
 .alert-takeover-actions { display: flex; flex-direction: column; gap: 8px; }
 .alert-takeover-actions .btn svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .hero-status.is-alert, .alert-takeover-icon, .alert-takeover-card { animation: none; } }
+
+/* ---------- Launch splash ---------- */
+.splash { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+  padding: max(env(safe-area-inset-top), 24px) 24px max(env(safe-area-inset-bottom), 24px); color: #fff;
+  background: radial-gradient(120% 90% at 50% 38%, #1592b8 0%, #0b5672 45%, #062433 100%); transition: opacity 350ms var(--ease), visibility 350ms; }
+.splash.is-leaving { opacity: 0; visibility: hidden; }
+.splash-center { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; animation: splash-in 600ms var(--ease) both; }
+.splash-logo { width: 112px; height: 112px; border-radius: 30px; background: #fff; display: grid; place-items: center; box-shadow: 0 18px 40px rgb(0 0 0 / 0.35); animation: splash-drop 900ms cubic-bezier(.2,.9,.3,1.2) both; }
+.splash-name { font-size: 2rem; font-weight: 800; letter-spacing: 0.08em; }
+.splash-tag { font-size: 1rem; color: rgb(255 255 255 / 0.8); }
+.splash-ripples { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.splash-ripples span { position: absolute; left: -70px; top: -127px; width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.35); animation: splash-ripple 1.6s ease-out infinite; }
+.splash-ripples span:nth-child(2) { animation-delay: 0.45s; } .splash-ripples span:nth-child(3) { animation-delay: 0.9s; }
+.splash-foot { position: absolute; bottom: max(env(safe-area-inset-bottom), 28px); display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 0.8rem; letter-spacing: 0.06em; color: rgb(255 255 255 / 0.65); }
+.splash-bar { width: 120px; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 0.2); overflow: hidden; }
+.splash-bar span { display: block; height: 100%; width: 100%; background: #fff; transform-origin: left; animation: splash-load 1.25s var(--ease) both; }
+@keyframes splash-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-drop { from { opacity: 0; transform: translateY(-40px) scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes splash-ripple { from { transform: scale(0.4); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+@keyframes splash-load { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .splash *, .splash { animation: none !important; transition: none !important; } }

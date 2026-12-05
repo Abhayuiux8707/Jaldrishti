@@ -8,4 +8,4 @@ JALDRISHTI is a modular monolith: the existing React/Vite Community app calls a 
 
 The Open-Meteo adapter ingests hourly numerical-weather-model forecasts with source attribution and tracked ingestion runs. It does not produce official alerts, river gauge observations, or risk decisions. Other data source tables, API contracts, field mappings, environmental readiness, and lifecycle diagrams are in `docs/`.
 
-See `README.md` for startup commands and `docs/backend-api.md` for current endpoint behavior. Production deployment still needs managed secrets, a supported PostGIS host, identity provisioning for authority reviewers, media storage/retention, operating procedures, and validation with regional disaster-management stakeholders.
+See `README.md` for startup commands and `docs/reference/api.md` for current endpoint behavior. Production deployment still needs managed secrets, a supported PostGIS host, identity provisioning for authority reviewers, media storage/retention, operating procedures, and validation with regional disaster-management stakeholders.

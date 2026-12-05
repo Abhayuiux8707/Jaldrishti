@@ -13,4 +13,4 @@ backend/dev-login.local.txt
 backend/tests
 backend/migrations
 **/__pycache__
-docs/screenshots
+docs/screens

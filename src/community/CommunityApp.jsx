@@ -1,3 +1,4 @@
+import Splash from './components/Splash.jsx';
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import SosSheet from './components/SosSheet.jsx';
 import { LogoMark } from '../design/Logo.jsx';
@@ -59,7 +60,7 @@ export default function CommunityApp() {
   useStatusSync(connectivity);
   useEffect(() => { window.scrollTo(0, 0); mainRef.current?.focus({ preventScroll: true }); }, [current, id]);
 
-  if (!prefs.onboarded) return <Onboarding />;
+  if (!prefs.onboarded) return <><Splash /><Onboarding /></>;
 
   let page;
   switch (current) {
@@ -106,5 +107,6 @@ export default function CommunityApp() {
     <StatusUpdateBanner />
     <AlertTakeover district={region.label} emergencyNumber={region.country === 'NP' ? '100' : '112'} />
     <SosSheet open={sos} onClose={() => setSos(false)} region={region} />
+    <Splash />
   </div>;
 }

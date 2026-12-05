@@ -23,23 +23,40 @@ Pilot districts: **Chamoli** (Uttarakhand) · **Dhemaji** (Assam) · **Sindhupal
 
 Both are fully responsive: the community app also works on tablets and laptops, and the console works on phones and tablets.
 
+**[Source code](https://github.com/Abhayuiux8707/Jaldrishti)** · **[Screen gallery (all screens)](docs/screens/README.md)** · **[Documentation](docs/README.md)**
+
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/phone-onboarding.png" width="200" alt="Onboarding: When water rises, minutes matter" />
+  <img src="docs/screens/community-mobile/01-splash.png" width="200" alt="Splash screen" />
   &nbsp;
-  <img src="docs/screenshots/phone-home-alert.png" width="200" alt="Home screen with an active district alert" />
+  <img src="docs/screens/community-mobile/23-home-with-alert.png" width="200" alt="Home screen with an active district alert" />
   &nbsp;
-  <img src="docs/screenshots/phone-alert-takeover.png" width="200" alt="Full-screen flash flood warning" />
+  <img src="docs/screens/community-mobile/24-alert-takeover.png" width="200" alt="Full-screen flash flood warning" />
   &nbsp;
-  <img src="docs/screenshots/phone-assistant.png" width="200" alt="Ask JALDRISHTI voice assistant" />
+  <img src="docs/screens/community-mobile/16-ask-jaldrishti.png" width="200" alt="Ask JALDRISHTI voice assistant" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/console-queue.png" width="820" alt="Authority console review queue with case file and evidence signals" />
+  <img src="docs/screens/console-desktop/04-case-file.png" width="820" alt="Authority console review queue with case file and evidence signals" />
 </p>
 
 ---
+
+## Try it in two minutes
+
+No install, no account, no credentials. Both links use the same live data.
+
+| Step | 📱 Community app (use your **phone**) | 🖥️ Authority console (use a **laptop or desktop**) |
+| --- | --- | --- |
+| 1 | Open **[jaldrishti-pearl.vercel.app](https://jaldrishti-pearl.vercel.app)** on your phone (or scan it from a laptop browser in phone view) | Open **[jaldrishti-pearl.vercel.app/ops](https://jaldrishti-pearl.vercel.app/ops/)** in Chrome, Edge or Safari |
+| 2 | Watch the splash screen, then swipe through the 4 onboarding slides | Press **Sign in**. Leave the fields empty: this is an open demo |
+| 3 | Pick a district (Chamoli, Dhemaji or Sindhupalchok) | Look at **Overview**, then open **Review queue** and click any report |
+| 4 | Tap **Report** and go through the 3 steps, or tap the red **SOS** button | Press **Start review** and verify the report, or move it on the **Incident board** |
+| 5 | Open **Map** and switch between *What's happening*, *Rain ahead*, *Find help* and *Live weather* | Go to **Community alerts**, send a *Flash flood warning* to the phone's district |
+| 6 | Within about 20 seconds the phone shows the full-screen warning | End the alert with a reason, then see it all in the **Audit log** |
+
+> **Tip:** to see both sides at once, open the console on your laptop and the community app on your phone, set to the same district. On a phone you can also tap **Share → Add to Home Screen** to install the app.
 
 ## The problem
 
@@ -77,20 +94,20 @@ sequenceDiagram
 
 | | |
 | --- | --- |
-| <img src="docs/screenshots/phone-report.png" width="220" alt="Report flow" /> | **Report in three steps.** Illustrated hazard cards, voice input in English, Hindi or Hinglish, and a map pin. Reports are saved on the phone and sent when a signal returns.<br><br>**One-tap SOS.** Sends position and "people at risk", and is honest about delivery: *"Saved on this phone — not sent yet"* until the server confirms.<br><br>**Status you can follow.** Sent → Reviewed → Response, with update cards when an official acts. |
-| <img src="docs/screenshots/phone-map.png" width="220" alt="Maps" /> | **Assistive maps.** What's happening nearby (public locations rounded to about 100 m), rain ahead, live weather layers, and help points (hospitals, police, shelters) from OpenStreetMap.<br><br>**Rain clock.** The next 24 hours of rain as a dial, from a weather model, labelled as a forecast and not a measurement. |
-| <img src="docs/screenshots/phone-prepare.png" width="220" alt="Prepare" /> | **Prepare.** An illustrated safety guide and a go-bag checklist that work offline.<br><br>**Ask JALDRISHTI.** A voice assistant ("Jal") that answers only from the safety guide and live data, shows its source, and never says an area is safe. |
+| <img src="docs/screens/community-mobile/09-report-what.png" width="220" alt="Report flow" /> | **Report in three steps.** Illustrated hazard cards, voice input in English, Hindi or Hinglish, and a map pin. Reports are saved on the phone and sent when a signal returns.<br><br>**One-tap SOS.** Sends position and "people at risk", and is honest about delivery: *"Saved on this phone — not sent yet"* until the server confirms.<br><br>**Status you can follow.** Sent → Reviewed → Response, with update cards when an official acts. |
+| <img src="docs/screens/community-mobile/11-map-whats-happening.png" width="220" alt="Maps" /> | **Assistive maps.** What's happening nearby (public locations rounded to about 100 m), rain ahead, live weather layers, and help points (hospitals, police, shelters) from OpenStreetMap.<br><br>**Rain clock.** The next 24 hours of rain as a dial, from a weather model, labelled as a forecast and not a measurement. |
+| <img src="docs/screens/community-mobile/15-prepare.png" width="220" alt="Prepare" /> | **Prepare.** An illustrated safety guide and a go-bag checklist that work offline.<br><br>**Ask JALDRISHTI.** A voice assistant ("Jal") that answers only from the safety guide and live data, shows its source, and never says an area is safe. |
 
 ### Authority console (desktop)
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/console-overview.png" alt="Overview" /><br><b>Overview.</b> Workload, 14-day trend, review status and weather in each district. Every figure comes straight from submitted reports.</td>
-<td width="50%"><img src="docs/screenshots/console-map.png" alt="Live map" /><br><b>Live map.</b> Hotspots found by DBSCAN clustering (3 or more reports within 30 km), live rain, cloud and wind layers, and review-state filters.</td>
+<td width="50%"><img src="docs/screens/console-desktop/02-overview.png" alt="Overview" /><br><b>Overview.</b> Workload, 14-day trend, review status and weather in each district. Every figure comes straight from submitted reports.</td>
+<td width="50%"><img src="docs/screens/console-desktop/07-live-map.png" alt="Live map" /><br><b>Live map.</b> Hotspots found by DBSCAN clustering (3 or more reports within 30 km), live rain, cloud and wind layers, and review-state filters.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/console-incidents.png" alt="Incident board" /><br><b>Incident board.</b> New → Acknowledged → Monitoring → Response under way → Resolved. Every move needs a reason and is audited.</td>
-<td><img src="docs/screenshots/console-alerts.png" alt="Community alerts" /><br><b>Community alerts.</b> Templates for flash flood, heavy rain, landslide and evacuation, with a live preview of exactly what phones will show. Officials can end an alert early, giving a reason.</td>
+<td><img src="docs/screens/console-desktop/05-incident-board.png" alt="Incident board" /><br><b>Incident board.</b> New → Acknowledged → Monitoring → Response under way → Resolved. Every move needs a reason and is audited.</td>
+<td><img src="docs/screens/console-desktop/06-community-alerts.png" alt="Community alerts" /><br><b>Community alerts.</b> Templates for flash flood, heavy rain, landslide and evacuation, with a live preview of exactly what phones will show. Officials can end an alert early, giving a reason.</td>
 </tr>
 </table>
 
@@ -136,7 +153,19 @@ flowchart LR
   API -- on demand, cached --> OSM[OpenStreetMap Overpass<br/>help points]
 ```
 
-More detail is in [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/system-diagrams.md](docs/system-diagrams.md). The API reference is [docs/backend-api.md](docs/backend-api.md).
+More detail: [High-level design](docs/architecture/hld.md) · [Low-level design](docs/architecture/lld.md) · [API reference](docs/reference/api.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Documentation
+
+| Document | What's in it |
+| --- | --- |
+| [High-level design (HLD)](docs/architecture/hld.md) | Goals, principles, system context, containers, deployment, quality attributes, design decisions |
+| [Low-level design (LLD)](docs/architecture/lld.md) | Code modules, data model (ER diagram), state machines, API surface, sequence diagrams, security |
+| [Information architecture](docs/product/information-architecture.md) | Sitemaps of both apps, navigation model, roles, shared vocabulary |
+| [User flows](docs/product/user-flows.md) | Onboarding, reporting, SOS, alerts, review, response, sending alerts, data trust |
+| [Screen gallery](docs/screens/README.md) | Every screen of both apps, on phone and desktop (67 screenshots) |
+| [API reference](docs/reference/api.md) | Endpoints, fields and response envelope |
+| [All docs](docs/README.md) | Full index |
 
 ## Run it locally
 
@@ -189,7 +218,7 @@ With your phone and computer on the same Wi-Fi, run `npm run dev:phone` instead 
 The apps include presenter controls so a demo can go from a brand-new install to a district that has been busy for two weeks.
 
 1. **Start empty.** In the console, go to **Data sources → Clear demo data**. On the phone, go to **Settings → Start fresh as a new user**.
-2. **Onboard.** Go through the four story slides and choose a district. Home is quiet.
+2. **Onboard.** After the splash screen, go through the four story slides and choose a district. Home is quiet.
 3. **Load two weeks of activity.** Go to **Data sources → Load demo data**. This adds 40 reports across the three districts, with reviews, team dispatches and notes, plus 3 past alerts. All of it carries a **Demo** badge.
 4. **Report.** Send an SOS or a report from the phone. It appears in the console with an urgent alert. Review it, verify it and start a response, and the phone gets the updates.
 5. **Warn the district.** Go to **Community alerts**, pick *Flash flood warning* and send it. Within about 20 seconds every phone set to that district shows a full-screen warning with sound and vibration.
@@ -272,7 +301,13 @@ backend/
   app/api/v1/   reports, review, alerts, weather, help points, sources, auth
   app/services/ report lifecycle, duplicate similarity, freshness, demo data, audit
   tests/        API and authority workflow tests
-docs/           API reference, diagrams, UX notes, screenshots
+docs/
+  architecture/ HLD and LLD
+  product/      information architecture, user flows, UX blueprint
+  screens/      screenshots of every screen (phone + desktop, both apps)
+  reference/    API, data sources, frontend-backend mapping
+scripts/        live smoke test, screenshot capture, gallery builder
+api/            Vercel serverless entry
 ```
 
 ## Before production
