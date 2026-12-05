@@ -4,6 +4,7 @@ Every record made here is labelled: reports have source_type="demo" and a DEMO- 
 metadata demo=True, and reviewer names end in "(demo)". Both apps show a "Demo" badge on all of it,
 and clear_demo() removes it completely. Places are real towns; events and people are invented."""
 import random
+from uuid import NAMESPACE_URL, uuid5
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
@@ -78,7 +79,7 @@ def seed_demo(db: Session, days: int = 14) -> dict:
         elif age_h > 12: verification, operational = rnd.choice([("verified", "monitoring"), ("verified", "response_initiated"), ("under_review", "acknowledged"), ("needs_more_information", "new"), ("verified", "resolved")])
         else: verification, operational = rnd.choice([("unverified", "new"), ("unverified", "new"), ("under_review", "acknowledged"), ("verified", "monitoring")])
         severity = rnd.choice(["low", "moderate", "moderate", "high", None])
-        report = Report(report_number=f"DEMO-{i + 1:03d}", category=category, title=CATEGORY_LABELS.get(category, category), description=rnd.choice(TEXT[category]),
+        report = Report(id=uuid5(NAMESPACE_URL, f"https://jaldrishti.app/demo/report/{i + 1}"), report_number=f"DEMO-{i + 1:03d}", category=category, title=CATEGORY_LABELS.get(category, category), description=rnd.choice(TEXT[category]),
                         reporter_severity=severity, severity_assessor="reporter" if severity else None,
                         location_name=place, location_precision="map_pin", location_source="map_pin", latitude=round(lat, 4), longitude=round(lon, 4),
                         location=build_point(lat, lon) if engine.dialect.name == "postgresql" else f"POINT({lon} {lat})",
@@ -106,9 +107,9 @@ def seed_demo(db: Session, days: int = 14) -> dict:
             prev = step
         if rnd.random() < 0.3 and steps:
             db.add(IncidentNote(report_id=report.id, author=who, body=rnd.choice(["Spoke to the gram pradhan; situation stable.", "Field team on site, will update in 1 hour.", "Asked police to stop traffic at the bend."]), created_at=t + timedelta(minutes=5)))
-    for district, severity, category, title, body, days_ago in PAST_ALERTS:
+    for n, (district, severity, category, title, body, days_ago) in enumerate(PAST_ALERTS):
         issued = now - timedelta(days=days_ago, hours=3)
-        db.add(Alert(category=category, severity=severity, title=title, description=body, origin_type="authority", issued_at=issued, valid_from=issued,
+        db.add(Alert(id=uuid5(NAMESPACE_URL, f"https://jaldrishti.app/demo/alert/{n + 1}"), category=category, severity=severity, title=title, description=body, origin_type="authority", issued_at=issued, valid_from=issued,
                      valid_until=issued + timedelta(hours=18), state="ended", source_reference="JALDRISHTI console (demo)",
                      metadata_json={"district": district, "issuer": f"{district} district control room", "issued_by": rnd.choice(DISTRICT_REVIEWERS[district]), "actions": [], "demo": True}))
     db.commit()

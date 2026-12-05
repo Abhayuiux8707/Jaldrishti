@@ -12,6 +12,7 @@ from app.core.config import settings
 from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter(prefix="/help-points", tags=["help points"])
+BUNDLED_DIR = Path(__file__).resolve().parents[2] / "data" / "help_points"  # snapshot shipped with the app, used if Overpass is unreachable
 CACHE_DIR = Path(settings.help_cache_dir) if settings.help_cache_dir else Path(__file__).resolve().parents[3] / "cache" / "help_points"
 MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 MAX_AGE_HOURS = 24 * 7
@@ -49,6 +50,8 @@ def help_points(west: float = Query(..., ge=-180, le=180), south: float = Query(
     key = hashlib.sha1(f"{south:.3f},{west:.3f},{north:.3f},{east:.3f}".encode()).hexdigest()[:16]
     path = CACHE_DIR / f"{key}.json"
     cached = json.loads(path.read_text("utf-8")) if path.exists() else None
+    if cached is None and (BUNDLED_DIR / f"{key}.json").exists():
+        cached = json.loads((BUNDLED_DIR / f"{key}.json").read_text("utf-8"))
     if cached and not refresh:
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(cached["fetched_at"])).total_seconds() / 3600
         if age < MAX_AGE_HOURS:
